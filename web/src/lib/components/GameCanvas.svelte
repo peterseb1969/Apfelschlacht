@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isTypingInField } from '$lib/utils/keyboard';
 	import { onMount, onDestroy } from 'svelte';
 	import { base } from '$app/paths';
 	import { Simulation } from '$lib/engine/Simulation';
@@ -113,7 +114,7 @@
 
 		// Keyboard handler
 		handleKey = function(e: KeyboardEvent) {
-			if (!simulation) return;
+			if (!simulation || isTypingInField(e)) return;
 			switch (e.key) {
 				case ' ':
 					e.preventDefault();

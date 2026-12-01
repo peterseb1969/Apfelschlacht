@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isTypingInField } from '$lib/utils/keyboard';
 	import { onMount } from 'svelte';
 	import { ChemistrySimulation } from '../engine/ChemistrySimulation';
 	import { ChemistryRenderer } from '../render/ChemistryRenderer';
@@ -104,7 +105,7 @@
 		}, 1000);
 
 		function handleKey(e: KeyboardEvent) {
-			if (!simulation) return;
+			if (!simulation || isTypingInField(e)) return;
 			switch (e.key) {
 				case ' ':
 					e.preventDefault();

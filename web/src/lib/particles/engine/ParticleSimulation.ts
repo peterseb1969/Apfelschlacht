@@ -106,6 +106,10 @@ export class ParticleSimulation {
 	tick(dt: number): void {
 		if (!this.running) return;
 		this.simTime += dt;
+		// Particles move a fixed distance per tick, so collision (formation) rates are
+		// per tick. Decay must also be per tick, otherwise changing Hertz shifts the
+		// equilibrium. Rates are defined per second at DEFAULT_HERTZ.
+		const rateDt = dt * this.hertz / DEFAULT_HERTZ;
 		this.timeSinceRecord += dt;
 
 		const all = this.getAllParticles();
@@ -214,7 +218,7 @@ export class ParticleSimulation {
 
 		// 6. Complex decay (C → X + Y)
 		if (this.complexes.length > 0) {
-			this.breakingAccumulator += this.decayConstant * dt * this.complexes.length;
+			this.breakingAccumulator += this.decayConstant * rateDt * this.complexes.length;
 			while (this.breakingAccumulator >= 1 && this.complexes.length > 0) {
 				this.breakingAccumulator -= 1;
 				const idx = Math.floor(Math.random() * this.complexes.length);
@@ -225,7 +229,7 @@ export class ParticleSimulation {
 		// 6b. Stabilized complex decay (S → X + Y + Z), rate = λ / stabilityFactor
 		if (this.stabilized.length > 0) {
 			const sDecayRate = this.decayConstant / this.stabilityFactor;
-			this.stabilizedBreakingAccumulator += sDecayRate * dt * this.stabilized.length;
+			this.stabilizedBreakingAccumulator += sDecayRate * rateDt * this.stabilized.length;
 			while (this.stabilizedBreakingAccumulator >= 1 && this.stabilized.length > 0) {
 				this.stabilizedBreakingAccumulator -= 1;
 				const idx = Math.floor(Math.random() * this.stabilized.length);

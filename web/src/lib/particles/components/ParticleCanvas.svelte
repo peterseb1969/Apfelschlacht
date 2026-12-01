@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isTypingInField } from '$lib/utils/keyboard';
 	import { onMount } from 'svelte';
 	import { ParticleSimulation } from '../engine/ParticleSimulation';
 	import { ParticleRenderer, type RenderColors } from '../render/ParticleRenderer';
@@ -89,7 +90,7 @@
 
 		// Keyboard handler
 		function handleKey(e: KeyboardEvent) {
-			if (!simulation) return;
+			if (!simulation || isTypingInField(e)) return;
 			switch (e.key) {
 				case ' ':
 					e.preventDefault();

@@ -275,6 +275,10 @@ export class ChemistrySimulation {
 	tick(dt: number): void {
 		if (!this.running || !this.reactionEngine) return;
 		this.simTime += dt;
+		// Particles move a fixed distance per tick, so collision (formation) rates are
+		// per tick. Decay must also be per tick, otherwise changing Hertz shifts the
+		// equilibrium. Rates are defined per second at DEFAULT_HERTZ.
+		const rateDt = dt * this.hertz / DEFAULT_HERTZ;
 		this.timeSinceRecord += dt;
 
 		// 0. Process injectors
@@ -405,7 +409,7 @@ export class ChemistrySimulation {
 			const arr = this.particles.get(rule.fromSpecies);
 			if (!arr || arr.length === 0) continue;
 
-			const acc = (this.decayAccumulators.get(ri) ?? 0) + rule.rate * dt * arr.length;
+			const acc = (this.decayAccumulators.get(ri) ?? 0) + rule.rate * rateDt * arr.length;
 			this.decayAccumulators.set(ri, acc);
 
 			let remaining = acc;
