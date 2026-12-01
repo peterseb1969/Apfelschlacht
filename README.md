@@ -26,7 +26,7 @@ At equilibrium, both players throw apples at the same rate. The throw rate depen
 | Random Apple | v_boy / v_man | The player walks to a random apple — the average distance depends only on field geometry, not apple count. Rates are simply proportional to speed, giving a linear ratio. |
 | Spontaneous Flight | t_half_right / t_half_left | No players involved. Each side's apples decay independently with their half-life. The ratio equals the half-life ratio. |
 
-With default speeds (boy = 5, man = 3), the Nearest Apple prediction is (5/3)^2 = 2.78, while the Random prediction is 5/3 = 1.67. The simulation displays both the theoretical prediction and the actual ratio for comparison.
+With default speeds (boy = 6, man = 3), the Nearest Apple prediction is (6/3)^2 = 4.0, while the Random prediction is 6/3 = 2.0. The simulation displays both the theoretical prediction and the actual ratio for comparison.
 
 **Controls (sidebar):**
 
@@ -37,7 +37,7 @@ With default speeds (boy = 5, man = 3), the Nearest Apple prediction is (5/3)^2 
 - **Half-life Left** / **Half-life Right** — spontaneous flight rate per side (mode 3)
 - **Apple Speed** — flight speed of thrown apples
 - **Apple Count** — total apples (+/- 50 buttons)
-- **Hertz** — simulation tick rate (10–200)
+- **Hertz** — simulation tick rate (10–200); effectively the simulation speed
 - **Apple Size** / **Player Size** — visual scaling
 - **MA Window** — moving average window for chart smoothing
 
@@ -46,6 +46,12 @@ With default speeds (boy = 5, man = 3), the Nearest Apple prediction is (5/3)^2 
 | Key | Action |
 |-----|--------|
 | Space | Start / Pause |
+| 1 / 2 / 3 | Switch mode (Nearest / Random / Spontaneous) — resets |
+| W / S | Apple count +50 / −50 — resets |
+| O / L | Old man speed +1 / −1 |
+| J / N | Boy speed +1 / −1 |
+| A / Y | Apple speed +1 / −1 |
+| + / − | Hertz +10 / −10 |
 
 **Charts:**
 - Live line chart showing apple counts per side over time, with moving average overlay
@@ -98,7 +104,7 @@ All other collisions (X-X, Y-Y, Z-Z, X-Z, Y-S, etc.) are fully elastic.
 | Radius X / Y / Z | 2–20 | Particle radius; also determines mass (mass = radius/10) |
 | Decay constant (lambda) | 0–2 | Rate of complex C decay (live) |
 | Stability factor | 1–20 | S complexes decay at lambda / factor (live) |
-| Hertz | 10–200 | Physics tick rate (live) |
+| Hertz | 10–200 | Physics tick rate (live). Acts as simulation speed; the equilibrium does not depend on it. |
 | Drain | Aus/X/Y/Z/C/S | Remove a chosen species from a drain zone (bottom-right). Demonstrates Le Chatelier equilibrium shift. Dwell time scales with hertz for consistent behavior. |
 | Gravity toggle | on/off | Enable downward gravity |
 | Gravity strength | 0–2 | Gravitational acceleration (when enabled) |
@@ -189,7 +195,7 @@ Create and edit custom reactions via a full-featured modal editor:
 | Heat / Cool | Scale particle velocities by x1.5 or x0.67 |
 | Volume | Adjust effective container width |
 | Drain | Remove a chosen species from a teal drain zone (bottom-right). Particles dwell, blink, and vanish. Demonstrates Le Chatelier: e.g. drain H₂O in Fischer esterification to increase yield. Dwell time scales inversely with hertz. |
-| Hertz | Simulation tick rate |
+| Hertz | Simulation tick rate (simulation speed; does not shift the equilibrium) |
 | Gravity toggle + strength | Enable downward gravity |
 | MA Window | Moving average smoothing for charts |
 | Background grey | Canvas background brightness |
@@ -228,6 +234,18 @@ npm run build
 npm run preview
 ```
 
+### Development
+
+```bash
+cd web
+npm test              # unit tests for the simulation engines (Vitest)
+npm run lint          # ESLint (TypeScript + Svelte)
+npm run check         # svelte-check type checking
+npm run format        # Prettier
+```
+
+The engine tests replace `Math.random` with a seeded generator, so they are deterministic. They check conservation laws (apples, particle units, nitrogen, kinetic energy) and that the steady-state and chemistry simulations evolve identically per tick at any Hertz setting. CI runs lint, type check and tests before every deploy.
+
 ## Tech Stack
 
 - **SvelteKit** with static adapter (fully client-side, no server needed)
@@ -236,6 +254,7 @@ npm run preview
 - **Chart.js** for real-time analytics
 - **Canvas API** for simulation rendering
 - **Vite** for development and builds
+- **Vitest**, **ESLint**, **Prettier** for tests, linting and formatting
 
 ## Project Structure
 

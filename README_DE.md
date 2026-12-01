@@ -26,7 +26,7 @@ Im Gleichgewicht werfen beide Spieler Aepfel mit gleicher Rate. Die Wurfrate hae
 | Zufaelliger Apfel | v_Junge / v_Mann | Der Spieler geht zu einem zufaelligen Apfel — die mittlere Entfernung haengt nur von der Feldgeometrie ab, nicht von der Apfelanzahl. Die Raten sind einfach proportional zur Geschwindigkeit, daher ein lineares Verhaeltnis. |
 | Spontaner Apfelflug | t_halb_rechts / t_halb_links | Keine Spieler beteiligt. Die Aepfel jeder Seite zerfallen unabhaengig mit ihrer Halbwertszeit. Das Verhaeltnis entspricht dem Halbwertszeitverhaeltnis. |
 
-Mit den Standard-Geschwindigkeiten (Junge = 5, Mann = 3) betraegt die Vorhersage fuer "Naechster Apfel" (5/3)^2 = 2,78, waehrend "Zufaelliger Apfel" 5/3 = 1,67 ergibt. Die Simulation zeigt sowohl die theoretische Vorhersage als auch das tatsaechliche Verhaeltnis zum Vergleich an.
+Mit den Standard-Geschwindigkeiten (Junge = 6, Mann = 3) betraegt die Vorhersage fuer "Naechster Apfel" (6/3)^2 = 4,0, waehrend "Zufaelliger Apfel" 6/3 = 2,0 ergibt. Die Simulation zeigt sowohl die theoretische Vorhersage als auch das tatsaechliche Verhaeltnis zum Vergleich an.
 
 **Bedienelemente (Seitenleiste):**
 
@@ -37,7 +37,7 @@ Mit den Standard-Geschwindigkeiten (Junge = 5, Mann = 3) betraegt die Vorhersage
 - **Halbwertszeit links** / **rechts** — Spontane Flugrate pro Seite (Modus 3)
 - **Apfel-Geschwindigkeit** — Fluggeschwindigkeit geworfener Aepfel
 - **Aepfel** — Gesamtzahl der Aepfel (+/- 50 Buttons)
-- **Hertz** — Simulationsfrequenz (10–200)
+- **Hertz** — Simulationsfrequenz (10–200); wirkt als Simulationsgeschwindigkeit
 - **Apfel-Groesse** / **Spieler-Groesse** — Visuelle Skalierung
 - **GD-Fenster** — Gleitender Durchschnitt fuer die Diagrammglaettung
 
@@ -46,6 +46,12 @@ Mit den Standard-Geschwindigkeiten (Junge = 5, Mann = 3) betraegt die Vorhersage
 | Taste | Aktion |
 |-------|--------|
 | Leertaste | Start / Pause |
+| 1 / 2 / 3 | Modus wechseln (Naechster / Zufaelliger / Spontaner Apfelflug) — setzt zurueck |
+| W / S | Apfelanzahl +50 / −50 — setzt zurueck |
+| O / L | Geschwindigkeit alter Mann +1 / −1 |
+| J / N | Geschwindigkeit Junge +1 / −1 |
+| A / Y | Apfelgeschwindigkeit +1 / −1 |
+| + / − | Hertz +10 / −10 |
 
 **Diagramme:**
 - Live-Liniendiagramm mit Apfelanzahl pro Seite ueber die Zeit, mit gleitendem Durchschnitt
@@ -98,7 +104,7 @@ Alle anderen Kollisionen (X-X, Y-Y, Z-Z, X-Z, Y-S usw.) sind vollstaendig elasti
 | Radius X / Y / Z | 2–20 | Partikelradius; bestimmt auch die Masse (Masse = Radius/10) |
 | Zerfallskonstante (Lambda) | 0–2 | Zerfallsrate der C-Komplexe (live) |
 | Stabilitaetsfaktor | 1–20 | S-Komplexe zerfallen mit Lambda / Faktor (live) |
-| Hertz | 10–200 | Physik-Taktrate (live) |
+| Hertz | 10–200 | Physik-Taktrate (live). Wirkt als Simulationsgeschwindigkeit; das Gleichgewicht haengt nicht davon ab. |
 | Drain | Aus/X/Y/Z/C/S | Entfernt eine gewaehlte Spezies aus einer Drain-Zone (unten rechts). Demonstriert Le-Chatelier-Gleichgewichtsverschiebung. Verweilzeit skaliert mit Hertz fuer konsistentes Verhalten. |
 | Schwerkraft | an/aus | Schwerkraft nach unten aktivieren |
 | Schwerkraft-Staerke | 0–2 | Gravitationsbeschleunigung (wenn aktiviert) |
@@ -189,7 +195,7 @@ Erstelle und bearbeite eigene Reaktionen ueber einen umfangreichen Modal-Editor:
 | Heizen / Kuehlen | Partikelgeschwindigkeiten mit x1,5 oder x0,67 skalieren |
 | Volumen | Effektive Behaelterbreite anpassen |
 | Drain | Entfernt eine gewaehlte Spezies aus einer tuerkisen Drain-Zone (unten rechts). Partikel verweilen, blinken und verschwinden. Demonstriert Le Chatelier: z.B. H₂O bei der Fischer-Veresterung entfernen, um die Ausbeute zu steigern. Verweilzeit skaliert invers mit Hertz. |
-| Hertz | Simulationsfrequenz |
+| Hertz | Simulationsfrequenz (Simulationsgeschwindigkeit; verschiebt das Gleichgewicht nicht) |
 | Schwerkraft + Staerke | Schwerkraft nach unten aktivieren |
 | GD-Fenster | Gleitender Durchschnitt fuer Diagramme |
 | Hintergrund | Helligkeit des Canvas-Hintergrunds |
@@ -228,6 +234,18 @@ npm run build
 npm run preview
 ```
 
+### Entwicklung
+
+```bash
+cd web
+npm test              # Unit-Tests der Simulations-Engines (Vitest)
+npm run lint          # ESLint (TypeScript + Svelte)
+npm run check         # Typpruefung mit svelte-check
+npm run format        # Prettier
+```
+
+Die Engine-Tests ersetzen `Math.random` durch einen Generator mit festem Seed und sind daher deterministisch. Sie pruefen Erhaltungssaetze (Aepfel, Teilchen, Stickstoff, kinetische Energie) und dass Steady-State- und Chemie-Simulation bei jeder Hertz-Einstellung pro Takt identisch verlaufen. Die CI fuehrt Lint, Typpruefung und Tests vor jedem Deployment aus.
+
 ## Technologie
 
 - **SvelteKit** mit Static-Adapter (vollstaendig clientseitig, kein Server noetig)
@@ -236,6 +254,7 @@ npm run preview
 - **Chart.js** fuer Echtzeit-Analyse
 - **Canvas API** fuer Simulations-Rendering
 - **Vite** fuer Entwicklung und Builds
+- **Vitest**, **ESLint**, **Prettier** fuer Tests, Linting und Formatierung
 
 ## Projektstruktur
 
