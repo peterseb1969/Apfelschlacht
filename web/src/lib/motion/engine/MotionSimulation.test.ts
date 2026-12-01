@@ -113,7 +113,8 @@ describe('MotionSimulation', () => {
 		expect(s.pressureRight).toBeGreaterThan(s.pressureLeft);
 	});
 
-	describe('osmosis with liquid levels', () => {
+	// These tests run full simulations to equilibrium; CI runners are several times slower than a laptop.
+	describe('osmosis with liquid levels', { timeout: 30_000 }, () => {
 		/** Average Δh (solution − pure water) over the second half of a run. */
 		function settle(configure: (s: MotionSimulation) => void, ticks = 16000) {
 			const sim = make('osmosisLevel', configure);
