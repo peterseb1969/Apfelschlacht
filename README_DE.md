@@ -1,4 +1,4 @@
-# Apfelschlacht, Steady State & Chemie
+# Apfelschlacht, Steady State, Chemie & Teilchenbewegung
 
 Eine Sammlung interaktiver Simulationen, gebaut mit SvelteKit. Gleichgewichtsdynamik in kompetitiven und chemischen Systemen zum Anfassen. Urspruenglich ein Python-Arcade-Projekt, jetzt vollstaendig als moderne Web-Anwendung umgesetzt.
 
@@ -214,6 +214,22 @@ Erstelle und bearbeite eigene Reaktionen ueber einen umfangreichen Modal-Editor:
 
 ---
 
+### Teilchenbewegung
+
+Drei Versuche, die das Teilchenmodell sichtbar machen: Brownsche Bewegung, Diffusion und Osmose. Die Teilchen stossen elastisch zusammen; ein Thermostat haelt die gewaehlte Temperatur (Anzeige in Kelvin und °C).
+
+| Versuch | Was man sieht |
+|---------|---------------|
+| Brownsche Bewegung | Ein grosses Teilchen (z. B. ein Fetttroepfchen in Milch) zwischen vielen kleinen. Kleine Teilchen ausblenden = Blick durchs Mikroskop (makroskopische Beobachtung); einblenden = Erklaerung, warum es zittert (mikroskopisch). Der Weg wird als Spur gezeichnet. |
+| Diffusion | Rote und blaue Teilchen, durch eine Wand getrennt. Nach dem Entfernen der Wand vermischen sie sich von selbst, bis jede Seite die Haelfte von beiden enthaelt: ein homogenes Gemisch im dynamischen Gleichgewicht. Waermer = schneller. |
+| Osmose | Links reines Wasser, rechts eine Loesung, getrennt durch eine halbdurchlaessige Membran: Wasser passt durch, die groesseren geloesten Teilchen nicht. Die Membran haengt an einer Feder (Zellwand): die geloesten Teilchen druecken sie zur Wasserseite, die Loesung waechst und Wasser stroemt hinein. Bei fixierter Membran kann kein Wasser nachstroemen; stattdessen entsteht auf der Loesungsseite ein Ueberdruck (osmotischer Druck). |
+
+**Steuerung:** Versuch, Start / Pause, Reset, Temperatur (0–600 K; bei 0 K steht alles still), Hertz (Simulationsgeschwindigkeit), Teilchenzahlen, kleine Teilchen / Spur zeigen, Trennwand entfernen, Federkraft der Membran, Membran fixieren. Leertaste = Start / Pause.
+
+**Diagramm:** Abstand des grossen Teilchens vom Start (Brownsche Bewegung), Anteil jeder Farbe auf ihrer Startseite (Diffusion), Wasserteilchen pro Seite bzw. Druck pro Seite (Osmose).
+
+---
+
 ## Ausfuehren
 
 ### Web-App (empfohlen)
@@ -265,6 +281,7 @@ web/src/
     apfelschlacht/+page.svelte   # Apfelschlacht-Simulation
     steady-state/+page.svelte    # Partikelsimulation
     chemistry/+page.svelte       # Chemie-Reaktionssimulator
+    teilchenbewegung/+page.svelte # Brownsche Bewegung, Diffusion, Osmose
   lib/
     engine/                      # Apfelschlacht Simulations-Engine
     render/                      # Apfelschlacht Canvas-Renderer
@@ -281,6 +298,11 @@ web/src/
       stores/                    # Chemie State-Stores (Konfiguration, Diagrammdaten, Reaktionsliste)
       components/                # Chemie UI (Bedienfeld, Diagramme, Editor, Statistik, Export)
       data/                      # Vordefinierte Reaktionsbibliothek (18 Reaktionen)
+    motion/
+      engine/                    # Teilchenbewegungs-Engine (Gitter-Kollisionen, Thermostat, Membran)
+      render/                    # Canvas-Renderer
+      stores/                    # State-Stores
+      components/                # UI (Bedienfeld mit Erklaerungen, Diagramm)
 ```
 
 ## Credits

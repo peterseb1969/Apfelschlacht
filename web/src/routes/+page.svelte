@@ -27,6 +27,12 @@
 			<p>Echte chemische Reaktionen simulieren — Gleichgewicht, Le Chatelier und Druckeffekte.</p>
 			<p class="en">Simulate real chemical reactions — equilibrium, Le Chatelier, and pressure effects.</p>
 		</a>
+		<a class="card" href={resolve('/teilchenbewegung')}>
+			<div class="card-icon">🔬</div>
+			<h2>Teilchenbewegung</h2>
+			<p>Brownsche Bewegung, Diffusion und Osmose: das Teilchenmodell in Aktion.</p>
+			<p class="en">Brownian motion, diffusion, and osmosis: the particle model in action.</p>
+		</a>
 	</div>
 	<footer class="credits">
 		Player sprites by <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney.nl</a> (CC0)
@@ -52,9 +58,9 @@
 
 	.cards {
 		display: grid;
-		grid-template-columns: repeat(3, 1fr);
+		grid-template-columns: repeat(2, 1fr);
 		gap: 24px;
-		max-width: 1050px;
+		max-width: 760px;
 		width: 100%;
 	}
 

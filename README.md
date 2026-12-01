@@ -1,4 +1,4 @@
-# Apfelschlacht, Steady State & Chemie
+# Apfelschlacht, Steady State, Chemie & Teilchenbewegung
 
 A collection of interactive simulations built with SvelteKit, exploring steady-state dynamics in competitive and chemical systems. Originally a Python Arcade project, now fully rewritten as a modern web application.
 
@@ -214,6 +214,22 @@ Create and edit custom reactions via a full-featured modal editor:
 
 ---
 
+### Teilchenbewegung (Particle Motion)
+
+Three experiments that make the particle model visible: Brownian motion, diffusion, and osmosis. Particles collide elastically; a thermostat holds the chosen temperature, shown in kelvin and °C.
+
+| Experiment | What you see |
+|------------|--------------|
+| Brownian motion | One large particle (e.g. a fat droplet in milk) among many small ones. Hide the small particles to get the microscope view (macroscopic observation); show them to see why it jitters (microscopic explanation). Its path is drawn as a trail. |
+| Diffusion | Red and blue particles separated by a wall. Remove the wall and they mix by themselves until each side holds half of each, a homogeneous mixture in dynamic equilibrium. Warmer = faster. |
+| Osmosis | Pure water on the left, a solution on the right, separated by a semi-permeable membrane that lets water through but not the larger dissolved particles. The membrane is held by a spring (the cell wall): dissolved particles push it toward the water side, the solution grows and water flows in. With the membrane fixed, water cannot flow in and an overpressure (osmotic pressure) appears on the solution side instead. |
+
+**Controls:** experiment, Start / Pause, Reset, temperature (0–600 K; at 0 K all motion stops), Hertz (simulation speed), particle counts, show small particles / trail, remove wall, membrane spring force, fix membrane. Space toggles Start / Pause.
+
+**Chart:** distance of the large particle from its start (Brownian), share of each colour on its starting side (diffusion), water particles per side or wall pressure per side (osmosis).
+
+---
+
 ## Running
 
 ### Web App (recommended)
@@ -265,6 +281,7 @@ web/src/
     apfelschlacht/+page.svelte   # Apple battle simulation
     steady-state/+page.svelte    # Particle simulation
     chemistry/+page.svelte       # Chemistry reaction simulator
+    teilchenbewegung/+page.svelte # Brownian motion, diffusion, osmosis
   lib/
     engine/                      # Apfelschlacht simulation engine
     render/                      # Apfelschlacht canvas renderer
@@ -281,6 +298,11 @@ web/src/
       stores/                    # Chemistry state stores (config, chart data, reaction list)
       components/                # Chemistry UI (control panel, charts, editor, stats, export)
       data/                      # Built-in reaction library (18 reactions)
+    motion/
+      engine/                    # Particle motion engine (grid collisions, thermostat, membrane)
+      render/                    # Canvas renderer
+      stores/                    # State stores
+      components/                # UI (control panel with explanations, chart)
 ```
 
 ## Credits

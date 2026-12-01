@@ -1,0 +1,44 @@
+import { writable } from 'svelte/store';
+import type { MotionChartPoint, MotionMode, MotionState } from '../engine/types';
+import {
+	DEFAULT_HERTZ, DEFAULT_TEMPERATURE_K, DEFAULT_BROWN_SMALL_COUNT, DEFAULT_DIFF_COUNT,
+	DEFAULT_WATER_COUNT, DEFAULT_SOLUTE_COUNT, DEFAULT_MEMBRANE_STIFFNESS
+} from '../engine/constants';
+
+export interface MotionConfig {
+	mode: MotionMode;
+	hertz: number;
+	temperatureK: number;
+	// Brownian motion
+	brownSmallCount: number;
+	showSmall: boolean;
+	showTrail: boolean;
+	// Diffusion
+	diffCountA: number;
+	diffCountB: number;
+	// Osmosis
+	waterCount: number;
+	soluteCount: number;
+	membraneStiffness: number;
+	membraneFixed: boolean;
+}
+
+export const running = writable(false);
+
+export const config = writable<MotionConfig>({
+	mode: 'brown',
+	hertz: DEFAULT_HERTZ,
+	temperatureK: DEFAULT_TEMPERATURE_K,
+	brownSmallCount: DEFAULT_BROWN_SMALL_COUNT,
+	showSmall: true,
+	showTrail: true,
+	diffCountA: DEFAULT_DIFF_COUNT,
+	diffCountB: DEFAULT_DIFF_COUNT,
+	waterCount: DEFAULT_WATER_COUNT,
+	soluteCount: DEFAULT_SOLUTE_COUNT,
+	membraneStiffness: DEFAULT_MEMBRANE_STIFFNESS,
+	membraneFixed: false
+});
+
+export const chartData = writable<MotionChartPoint[]>([]);
+export const latestState = writable<MotionState | null>(null);
