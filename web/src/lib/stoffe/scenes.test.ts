@@ -79,6 +79,28 @@ describe('Reinstoffe und Gemische scenes', () => {
 		}
 	});
 
+	it('moving particles do not drift to one side (no ordering bias)', () => {
+		// Without a bias, the moving particles stay centred in the picture on average. Dense
+		// liquids need one run; sparse gases wander as a group, so their centre is averaged
+		// over many runs (chance cancels out, a systematic drift does not).
+		for (const [name, build] of ALL) {
+			const probe = build().dots.filter((d) => d.motion !== 'solid' && d.cluster === undefined);
+			if (probe.length === 0) continue;
+			const runs = probe.length >= 100 ? 1 : 30;
+			let sx = 0, sy = 0;
+			for (let run = 0; run < runs; run++) {
+				const rand = rng(100 + run);
+				const s = build();
+				const free = s.dots.filter((d) => d.motion !== 'solid' && d.cluster === undefined);
+				for (let t = 0; t < 4000; t++) stepScene(s, rand);
+				sx += free.reduce((a, d) => a + d.x, 0) / free.length;
+				sy += free.reduce((a, d) => a + d.y, 0) / free.length;
+			}
+			expect(Math.abs(sx / runs - SCENE_W / 2), name).toBeLessThan(10);
+			expect(Math.abs(sy / runs - SCENE_H / 2), name).toBeLessThan(10);
+		}
+	});
+
 	it('every card is classified consistently', () => {
 		expect(CARDS).toHaveLength(9);
 		const pure = CARDS.filter((c) => c.homogeneous === null);

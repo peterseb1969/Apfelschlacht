@@ -379,7 +379,11 @@ function separateFreeDots(scene: Scene): void {
 		if (cell) cell.push(d);
 		else grid.set(key, [d]);
 	}
-	for (const a of free) {
+	// Collect all corrections first and apply them afterwards. Moving particles in place one
+	// after another lets the earlier one in each pair (they are stored in lattice order, from
+	// the top left) take the whole push, which made the liquid drift to the top-left corner.
+	const shift = free.map(() => ({ x: 0, y: 0 }));
+	free.forEach((a, ia) => {
 		const cx = Math.floor(a.x / CELL);
 		const cy = Math.floor(a.y / CELL);
 		for (let dy = -1; dy <= 1; dy++) {
@@ -388,16 +392,21 @@ function separateFreeDots(scene: Scene): void {
 					if (b === a) continue;
 					const ddx = a.x - b.x;
 					const ddy = a.y - b.y;
-					const dist = Math.hypot(ddx, ddy) || 0.01;
+					const dist = Math.hypot(ddx, ddy);
 					const min = a.r + b.r;
-					if (dist >= min) continue;
-					const push = (min - dist) / 4; // each pair is visited twice
-					a.x += (ddx / dist) * push;
-					a.y += (ddy / dist) * push;
+					if (dist >= min || dist === 0) continue;
+					// each pair is visited from both sides; each side moves by a quarter of the overlap
+					const push = (min - dist) / 4;
+					shift[ia].x += (ddx / dist) * push;
+					shift[ia].y += (ddy / dist) * push;
 				}
 			}
 		}
-	}
+	});
+	free.forEach((d, i) => {
+		d.x += shift[i].x;
+		d.y += shift[i].y;
+	});
 }
 
 export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene, scale: number): void {
