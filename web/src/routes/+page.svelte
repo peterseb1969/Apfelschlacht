@@ -33,6 +33,12 @@
 			<p>Brownsche Bewegung, Diffusion und Osmose: das Teilchenmodell in Aktion.</p>
 			<p class="en">Brownian motion, diffusion, and osmosis: the particle model in action.</p>
 		</a>
+		<a class="card" href={resolve('/stoffe')}>
+			<div class="card-icon">🧱</div>
+			<h2>Reinstoffe und Gemische</h2>
+			<p>Reinstoff, Legierung, Lösung, Emulsion & Co.: mit blossem Auge und im Teilchenmodell.</p>
+			<p class="en">Pure substances and mixtures: as seen by eye and in the particle model.</p>
+		</a>
 	</div>
 	<footer class="credits">
 		Player sprites by <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney.nl</a> (CC0)
@@ -58,9 +64,9 @@
 
 	.cards {
 		display: grid;
-		grid-template-columns: repeat(2, 1fr);
+		grid-template-columns: repeat(3, 1fr);
 		gap: 24px;
-		max-width: 760px;
+		max-width: 1050px;
 		width: 100%;
 	}
 

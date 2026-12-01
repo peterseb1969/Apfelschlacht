@@ -1,4 +1,4 @@
-# Apfelschlacht, Steady State, Chemie & Teilchenbewegung
+# Apfelschlacht, Steady State, Chemie, Teilchenbewegung & Stoffe
 
 A collection of interactive simulations built with SvelteKit, exploring steady-state dynamics in competitive and chemical systems. Originally a Python Arcade project, now fully rewritten as a modern web application.
 
@@ -233,6 +233,26 @@ Four experiments that make the particle model visible: Brownian motion, diffusio
 
 ---
 
+### Reinstoffe und Gemische (Pure Substances and Mixtures)
+
+Nine cards showing a pure substance and the mixture types of the chemistry unit, each "as seen by eye" (a colour swatch) and in the particle model (animated): solids vibrate in place, liquids are densely packed and slide past each other, gases are far apart and fly freely.
+
+| Card | Type | What in what |
+|------|------|--------------|
+| Kupfer | pure substance | one kind of particle |
+| Messing | alloy (homogeneous) | metal in metal; zinc slider 0–45 % changes the lattice and the colour from copper-red to gold |
+| Salzwasser | solution (homogeneous) | solid dissolved in liquid (ions spread evenly) |
+| Milch | emulsion (heterogeneous) | liquid in liquid |
+| Schlammwasser | suspension (heterogeneous) | solid in liquid |
+| Rasierschaum | foam (heterogeneous) | gas in liquid |
+| Nebel | fog (heterogeneous) | liquid in gas |
+| Rauch | smoke (heterogeneous) | solid in gas |
+| Granit | mixture of solids (heterogeneous) | solid in solid |
+
+**Controls:** view (both / by eye / particle model), "Einordnung zeigen" (hide the classification so students can classify first), pause the animation (paused by default if the system asks for reduced motion).
+
+---
+
 ## Running
 
 ### Web App (recommended)
@@ -285,6 +305,7 @@ web/src/
     steady-state/+page.svelte    # Particle simulation
     chemistry/+page.svelte       # Chemistry reaction simulator
     teilchenbewegung/+page.svelte # Brownian motion, diffusion, osmosis
+    stoffe/+page.svelte          # Pure substances and mixtures
   lib/
     engine/                      # Apfelschlacht simulation engine
     render/                      # Apfelschlacht canvas renderer
@@ -306,6 +327,7 @@ web/src/
       render/                    # Canvas renderer
       stores/                    # State stores
       components/                # UI (control panel with explanations, chart)
+    stoffe/                      # Particle scenes and cards for pure substances and mixtures
 ```
 
 ## Credits

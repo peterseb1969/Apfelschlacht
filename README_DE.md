@@ -1,4 +1,4 @@
-# Apfelschlacht, Steady State, Chemie & Teilchenbewegung
+# Apfelschlacht, Steady State, Chemie, Teilchenbewegung & Stoffe
 
 Eine Sammlung interaktiver Simulationen, gebaut mit SvelteKit. Gleichgewichtsdynamik in kompetitiven und chemischen Systemen zum Anfassen. Urspruenglich ein Python-Arcade-Projekt, jetzt vollstaendig als moderne Web-Anwendung umgesetzt.
 
@@ -233,6 +233,26 @@ Vier Versuche, die das Teilchenmodell sichtbar machen: Brownsche Bewegung, Diffu
 
 ---
 
+### Reinstoffe und Gemische
+
+Neun Karten zu einem Reinstoff und den Gemischtypen aus dem Chemie-Kapitel, jeweils "mit blossem Auge" (Farbfeld) und im Teilchenmodell (animiert): feste Teilchen schwingen an ihrem Platz, fluessige sind dicht gepackt und gleiten aneinander vorbei, gasfoermige sind weit voneinander entfernt und fliegen frei.
+
+| Karte | Typ | Was in was |
+|-------|-----|------------|
+| Kupfer | Reinstoff | eine Teilchensorte |
+| Messing | Legierung (homogen) | Metall in Metall; Zink-Regler 0–45 % aendert Gitter und Farbe von kupferrot zu goldgelb |
+| Salzwasser | Loesung (homogen) | fest geloest in fluessig (Ionen gleichmaessig verteilt) |
+| Milch | Emulsion (heterogen) | fluessig in fluessig |
+| Schlammwasser | Suspension (heterogen) | fest in fluessig |
+| Rasierschaum | Schaum (heterogen) | gasfoermig in fluessig |
+| Nebel | Nebel (heterogen) | fluessig in gasfoermig |
+| Rauch | Rauch (heterogen) | fest in gasfoermig |
+| Granit | Gemenge (heterogen) | fest in fest |
+
+**Steuerung:** Ansicht (beides / mit blossem Auge / Teilchenmodell), "Einordnung zeigen" (ausblenden, damit zuerst selbst eingeordnet werden kann), Animation anhalten (startet angehalten, wenn das System reduzierte Bewegung wuenscht).
+
+---
+
 ## Ausfuehren
 
 ### Web-App (empfohlen)
@@ -285,6 +305,7 @@ web/src/
     steady-state/+page.svelte    # Partikelsimulation
     chemistry/+page.svelte       # Chemie-Reaktionssimulator
     teilchenbewegung/+page.svelte # Brownsche Bewegung, Diffusion, Osmose
+    stoffe/+page.svelte          # Reinstoffe und Gemische
   lib/
     engine/                      # Apfelschlacht Simulations-Engine
     render/                      # Apfelschlacht Canvas-Renderer
@@ -306,6 +327,7 @@ web/src/
       render/                    # Canvas-Renderer
       stores/                    # State-Stores
       components/                # UI (Bedienfeld mit Erklaerungen, Diagramm)
+    stoffe/                      # Teilchenbilder und Karten zu Reinstoffen und Gemischen
 ```
 
 ## Credits
