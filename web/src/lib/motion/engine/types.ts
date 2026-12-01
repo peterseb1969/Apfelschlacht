@@ -24,10 +24,7 @@ export interface MotionSettings {
 	soluteCount: number;
 	membraneStiffness: number;
 	membraneFixed: boolean;
-	levelWaterCount: number;
 	levelSoluteCount: number;
-	/** Lids feel extra pressure proportional to the liquid height (ρ·g·h). */
-	hydrostatic: boolean;
 }
 
 export interface MotionState {
@@ -48,15 +45,24 @@ export interface MotionState {
 	trails: { x: number; y: number }[][];
 	/** Distance of each large particle from its start. */
 	brownDistances: number[];
-	/** Liquid level per side in px above the floor (osmosisLevel). */
+	/** Osmosis with liquid levels: heights above the floor, start height, membrane state. */
 	levelLeft: number;
 	levelRight: number;
-	/** Liquid height at the start (both sides start equal). */
 	levelStart: number;
+	membraneOpen: boolean;
+	/** y coordinate of the top of the membrane; solid wall above. */
+	membraneTop: number;
 	/** Level difference (solution − pure water), averaged over about 10 s. */
 	levelDiffAvg: number;
-	/** y coordinate of the top of the membrane (osmosisLevel); solid wall above. */
-	membraneTop: number;
+	/** Extra pressure of the solution side (P_right − P_left), averaged. */
+	overpressure: number;
+	/** Counter-pressure of the higher column, k·Δh (same units). */
+	counterPressure: number;
+	/** Water particles passing the membrane per second (at 60 Hz) in each direction, averaged. */
+	rateLeftToRight: number;
+	rateRightToLeft: number;
+	/** Net water particles moved into the solution since the membrane was inserted. */
+	netTransfer: number;
 	diffAOnLeftPct: number;
 	diffBOnRightPct: number;
 	waterLeft: number;

@@ -1,12 +1,16 @@
 <script lang="ts">
 	import {
 		MIN_HERTZ, MAX_HERTZ, MIN_TEMPERATURE_K, MAX_TEMPERATURE_K, MAX_BROWN_BIG_COUNT, TRAIL_LENGTH_OPTIONS,
-		MAX_LEVEL_SOLUTE_COUNT
+		MAX_LEVEL_SOLUTE_COUNT, LEVEL_MIN_TEMPERATURE_K, LEVEL_MAX_TEMPERATURE_K
 	} from '../engine/constants';
 	import { running, config, latestState, type MotionConfig } from '../stores/motionStore';
 	import type { MotionMode } from '../engine/types';
 
-	let { onreset, onremovewall }: { onreset: () => void; onremovewall: () => void } = $props();
+	let {
+		onreset,
+		onremovewall,
+		onopenmembrane
+	}: { onreset: () => void; onremovewall: () => void; onopenmembrane: () => void } = $props();
 
 	const MODES: { value: MotionMode; label: string }[] = [
 		{ value: 'brown', label: 'Brownsche Bewegung' },
@@ -15,19 +19,20 @@
 		{ value: 'osmosisLevel', label: 'Osmose (Flüssigkeitsspiegel)' }
 	];
 
-	/** The level experiment models liquid water; very low temperatures would freeze the model. */
-	const LEVEL_MIN_TEMPERATURE_K = 150;
-
 	function set<K extends keyof MotionConfig>(key: K, value: MotionConfig[K], reset = false) {
 		config.update((c) => {
 			const next = { ...c, [key]: value };
-			if (next.mode === 'osmosisLevel') next.temperatureK = Math.max(LEVEL_MIN_TEMPERATURE_K, next.temperatureK);
+			if (next.mode === 'osmosisLevel') {
+				next.temperatureK = Math.min(LEVEL_MAX_TEMPERATURE_K, Math.max(LEVEL_MIN_TEMPERATURE_K, next.temperatureK));
+			}
 			return next;
 		});
 		if (reset) onreset();
 	}
 
-	let minTemperature = $derived($config.mode === 'osmosisLevel' ? LEVEL_MIN_TEMPERATURE_K : MIN_TEMPERATURE_K);
+	let level = $derived($config.mode === 'osmosisLevel');
+	let minTemperature = $derived(level ? LEVEL_MIN_TEMPERATURE_K : MIN_TEMPERATURE_K);
+	let maxTemperature = $derived(level ? LEVEL_MAX_TEMPERATURE_K : MAX_TEMPERATURE_K);
 	let meanBrownDistance = $derived(
 		$latestState && $latestState.brownDistances.length
 			? $latestState.brownDistances.reduce((a, b) => a + b, 0) / $latestState.brownDistances.length
@@ -79,24 +84,25 @@
 			<p class="tip">Vergleiche bei 100 K und bei 500 K: wärmer = schneller.</p>
 		{:else if $config.mode === 'osmosisLevel'}
 			<p>
-				Zwei Behälter, unten durch eine halbdurchlässige Membran verbunden. Zu Beginn stehen reines Wasser und
-				Lösung gleich hoch. Wasser strömt in die Lösung: ihr Spiegel steigt, der Spiegel des reinen Wassers sinkt.
+				Zwei Behälter: links reines Wasser, rechts eine Lösung (z. B. Zucker in Wasser), beide gleich hoch gefüllt
+				und unter gleichem Druck. Setze die <b>halbdurchlässige Membran</b> ein: Wasserteilchen passen durch, die
+				grösseren gelösten Teilchen nicht.
 			</p>
 			<p>
-				Die höhere Flüssigkeitssäule drückt mit ihrem Gewicht zurück (<b>hydrostatischer Druck</b>). Sobald dieser
-				Gegendruck so gross ist wie der <b>osmotische Druck</b>, bleibt der Höhenunterschied Δh stehen.
+				Auf der Lösungsseite sind einige Plätze an der Membran von gelösten Teilchen besetzt. Darum gelangt anfangs
+				mehr Wasser nach rechts als zurück: der Spiegel der Lösung steigt.
 			</p>
-			<p class="tip">
-				Mehr gelöste Teilchen oder höhere Temperatur → grösseres Δh. Schalte den hydrostatischen Druck aus: dann hört
-				das Einströmen nicht auf, bis der Behälter voll ist.
+			<p>
+				Die höhere Säule drückt stärker (<b>hydrostatischer Druck</b>). Druck heisst auf Teilchenebene: wie oft und
+				wie heftig die Teilchen gegeneinander und gegen die Wände stossen. In der Flüssigkeit sitzen die Teilchen
+				dicht an dicht; schon ein unmerkliches Zusammendrücken lässt sie viel häufiger anstossen, auch an der
+				Membran. Sobald gleich viel Wasser in beide Richtungen durchgeht, bleibt Δh stehen: der Überdruck der
+				Lösung ist dann so gross wie der <b>osmotische Druck</b>.
 			</p>
+			<p class="tip">Mehr gelöste Teilchen oder höhere Temperatur → grösseres Δh.</p>
 			<p class="model">
-				Die Spiegel zittern, weil hier nur wenige hundert Teilchen im Spiel sind; in echtem Wasser sind es so viele,
-				dass sich das Zittern ausmittelt. Achte deshalb auf den Mittelwert von Δh.
-			</p>
-			<p class="model">
-				Modell: Die Oberfläche wirkt wie ein Deckel, der die Flüssigkeit zusammenhält. Die höhere Seite drückt
-				stärker, so wie eine höhere Wassersäule.
+				Pro Sekunde gehen in beide Richtungen rund 65 Wasserteilchen durch die Membran; der Netto-Fluss ist viel
+				kleiner. Die Spiegel zittern, weil nur gut tausend Teilchen im Spiel sind; achte auf die Mittelwerte.
 			</p>
 		{:else}
 			<p>
@@ -119,7 +125,7 @@
 		<div class="controls">
 			<label>
 				Temperatur: {$config.temperatureK} K ({celsius} °C)
-				<input type="range" min={minTemperature} max={MAX_TEMPERATURE_K} step={10} value={$config.temperatureK} oninput={(e) => set('temperatureK', num(e))} />
+				<input type="range" min={minTemperature} max={maxTemperature} step={level ? 5 : 10} value={$config.temperatureK} oninput={(e) => set('temperatureK', num(e))} />
 			</label>
 			<label>
 				Hertz: {$config.hertz}
@@ -164,17 +170,12 @@
 					{$latestState?.wallPresent ? 'Trennwand entfernen' : 'Trennwand entfernt'}
 				</button>
 			{:else if $config.mode === 'osmosisLevel'}
-				<label>
-					Anzahl Wasserteilchen: {$config.levelWaterCount}
-					<input type="range" min={300} max={1000} step={50} value={$config.levelWaterCount} onchange={(e) => set('levelWaterCount', num(e), true)} />
-				</label>
+				<button class="action" onclick={onopenmembrane} disabled={$latestState?.membraneOpen}>
+					{$latestState?.membraneOpen ? 'Membran eingesetzt' : 'Membran einsetzen'}
+				</button>
 				<label>
 					Anzahl gelöste Teilchen: {$config.levelSoluteCount}
 					<input type="range" min={0} max={MAX_LEVEL_SOLUTE_COUNT} step={5} value={$config.levelSoluteCount} onchange={(e) => set('levelSoluteCount', num(e), true)} />
-				</label>
-				<label class="checkbox-label">
-					<input type="checkbox" checked={$config.hydrostatic} onchange={(e) => set('hydrostatic', (e.target as HTMLInputElement).checked)} />
-					Hydrostatischer Druck (Gewicht der Säule)
 				</label>
 			{:else}
 				<label>
@@ -210,10 +211,13 @@
 					<tr><td>Rot auf der linken Seite</td><td>{$latestState.diffAOnLeftPct.toFixed(0)} %</td></tr>
 					<tr><td>Blau auf der rechten Seite</td><td>{$latestState.diffBOnRightPct.toFixed(0)} %</td></tr>
 				{:else if $latestState.mode === 'osmosisLevel'}
-					<tr><td>Füllhöhe reines Wasser</td><td>{$latestState.levelLeft.toFixed(0)} px</td></tr>
-					<tr><td>Füllhöhe Lösung</td><td>{$latestState.levelRight.toFixed(0)} px</td></tr>
+					<tr><td>Füllhöhe reines Wasser / Lösung</td><td>{$latestState.levelLeft.toFixed(0)} / {$latestState.levelRight.toFixed(0)} px</td></tr>
 					<tr><td>Höhenunterschied Δh (Mittel ~10 s)</td><td>{$latestState.levelDiffAvg.toFixed(0)} px</td></tr>
-					<tr><td>Wasserteilchen links / rechts</td><td>{$latestState.waterLeft} / {$latestState.waterRight}</td></tr>
+					<tr><td>Druck reines Wasser / Lösung</td><td>{$latestState.pressureLeft.toFixed(1)} / {$latestState.pressureRight.toFixed(1)}</td></tr>
+					<tr><td>Überdruck der Lösung</td><td>{$latestState.overpressure.toFixed(2)}</td></tr>
+					<tr><td>Gegendruck der Säule (ρ·g·Δh)</td><td>{$latestState.counterPressure.toFixed(2)}</td></tr>
+					<tr><td>Wasser durch Membran → / ← pro s</td><td>{$latestState.rateLeftToRight.toFixed(1)} / {$latestState.rateRightToLeft.toFixed(1)}</td></tr>
+					<tr><td>Netto in die Lösung geflossen</td><td>{$latestState.netTransfer} Teilchen</td></tr>
 				{:else}
 					<tr><td>Wasserteilchen links</td><td>{$latestState.waterLeft}</td></tr>
 					<tr><td>Wasserteilchen rechts</td><td>{$latestState.waterRight}</td></tr>

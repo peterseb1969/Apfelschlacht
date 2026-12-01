@@ -58,31 +58,38 @@ export const MEMBRANE_MARGIN = 120;
 /** Smoothing factor for the per-tick pressure estimate (exponential moving average). */
 export const PRESSURE_SMOOTHING = 0.002;
 
-// Osmosis with liquid levels: two containers whose lids are pistons.
-// The lid force holds the liquid at a constant density (volume ∝ particle count);
-// an optional term proportional to the lid height stands in for hydrostatic
-// pressure ρ·g·h, so the level difference settles where ρ·g·Δh = osmotic pressure.
-export const LEVEL_BOX_LEFT = 250;
-export const LEVEL_BOX_RIGHT = 950;
-export const LEVEL_WATER_RADIUS = 4;
+// Osmosis with liquid levels: two containers of a DENSE liquid (discs covering ~65 % of
+// the area, like molecules in a liquid). The two surfaces are coupled like a U-tube, so the
+// total volume is exactly constant; the higher column presses back with ρ·g·Δh.
+export const LEVEL_BOX_LEFT = 350;
+export const LEVEL_BOX_RIGHT = 850;
+export const LEVEL_WATER_RADIUS = 6;
 export const LEVEL_SOLUTE_RADIUS = 9;
-export const LEVEL_SOLUTE_MASS = 3;
-export const DEFAULT_LEVEL_WATER_COUNT = 760;
+/** Same density as water: mass ∝ area. */
+export const LEVEL_SOLUTE_MASS = (LEVEL_SOLUTE_RADIUS / LEVEL_WATER_RADIUS) ** 2;
+/** Fraction of the area covered by particles (2D discs crystallise above ~0.70). */
+export const LEVEL_AREA_FRACTION = 0.65;
+export const LEVEL_START_HEIGHT = 500;
 export const DEFAULT_LEVEL_SOLUTE_COUNT = 60;
 export const MAX_LEVEL_SOLUTE_COUNT = 80;
-/** Smoothing for the displayed level difference: about 10 s at 60 Hz. */
-export const LEVEL_DIFF_SMOOTHING = 1 / 600;
-/** Target liquid density (particles per px²) held by the lids. */
-export const LEVEL_DENSITY = 0.0025;
-/** Extra lid pressure per px of height above the mean level of both sides (the ρ·g term). */
-export const LEVEL_HYDROSTATIC = 5e-6;
-export const LID_MASS = 50;
-export const LID_DAMPING = 0.98;
-/** The membrane covers the bottom part of the divider; above it is a solid wall. */
-export const LEVEL_MEMBRANE_FRACTION = 0.5;
-/** Ticks the liquid settles (membrane closed) before the experiment starts, per round. */
-export const LEVEL_SETTLE_TICKS = 1200;
-/** Rounds of settling and moving water between the sides until both start level. */
-export const LEVEL_SETTLE_ROUNDS = 3;
-/** Lowest possible liquid height in px. */
-export const LID_MIN_HEIGHT = 20;
+/**
+ * Extra water on the solution side so both closed containers start at equal pressure
+ * (measured: the disc mixture needs about 0.25 extra water particles per dissolved particle).
+ */
+export const LEVEL_BALANCE_PER_SOLUTE = 0.25;
+/** Sub-steps per tick: particles nearly touch, so they may only move a little at a time. */
+export const LEVEL_SUBSTEPS = 8;
+/** Hydrostatic counter-pressure per px of level difference (the ρ·g term). */
+export const LEVEL_HYDROSTATIC = 1.5e-5;
+/** Inertia and damping of the coupled surfaces. */
+export const LEVEL_SURFACE_MASS = 100;
+export const LEVEL_SURFACE_DAMPING = 0.98;
+/** The membrane covers this bottom part of the divider; above it is a solid wall. */
+export const LEVEL_MEMBRANE_FRACTION = 0.35;
+/** Ticks the closed containers settle before the user can start. */
+export const LEVEL_SETTLE_TICKS = 400;
+/** The experiment models liquid water. */
+export const LEVEL_MIN_TEMPERATURE_K = 280;
+export const LEVEL_MAX_TEMPERATURE_K = 370;
+/** Smoothing for displayed rates, pressures and Δh: about 10 s at 60 Hz. */
+export const LEVEL_SMOOTHING = 1 / 600;

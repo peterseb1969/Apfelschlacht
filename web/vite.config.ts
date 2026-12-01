@@ -7,6 +7,6 @@ export default defineConfig({
 		include: ['src/**/*.test.ts'],
 		environment: 'node',
 		// The engine tests run whole simulations; CI runners are several times slower than a laptop.
-		testTimeout: 30_000
+		testTimeout: 60_000
 	}
 });

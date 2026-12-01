@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { get } from 'svelte/store';
 	import { Chart, registerables, type ChartDataset } from 'chart.js';
 	import { chartData, config } from '../stores/motionStore';
 	import { SPECIES_COLORS, BIG_COLORS } from '../render/MotionRenderer';
@@ -8,12 +9,18 @@
 
 	Chart.register(...registerables);
 
+	/** Some experiments show several charts; `variant` picks which one this is. */
+	let { variant = 0 }: { variant?: number } = $props();
+
 	const WINDOW = 180;
 
 	interface Series {
 		key: string;
 		label: string;
 		color: string;
+		dashed?: boolean;
+		/** Plot against the right-hand axis. */
+		right?: boolean;
 	}
 
 	interface ChartSpec {
@@ -21,9 +28,10 @@
 		series: Series[];
 		yMin?: number;
 		yMax?: number;
+		rightTitle?: string;
 	}
 
-	function specFor(c: MotionConfig): ChartSpec {
+	function specFor(c: MotionConfig, variant: number): ChartSpec {
 		const { mode, membraneFixed } = c;
 		if (mode === 'brown') {
 			const n = c.brownBigCount;
@@ -37,13 +45,36 @@
 				yMin: 0
 			};
 		}
+		if (mode === 'osmosisLevel' && variant === 1) {
+			return {
+				title: 'Druck: Überdruck der Lösung und Gegendruck der Säule',
+				series: [
+					{ key: 'overpressure', label: 'Überdruck der Lösung', color: SPECIES_COLORS.solute },
+					{ key: 'counterPressure', label: 'Gegendruck der Säule', color: '#ecf0f1', dashed: true }
+				]
+			};
+		}
+		if (mode === 'osmosisLevel' && variant === 2) {
+			return {
+				title: 'Wasser durch die Membran',
+				series: [
+					{ key: 'rateLeftToRight', label: '→ pro s', color: SPECIES_COLORS.water },
+					{ key: 'rateRightToLeft', label: '← pro s', color: '#aed6f1', dashed: true },
+					{ key: 'netTransfer', label: 'netto in die Lösung', color: '#2ecc71', right: true }
+				],
+				yMin: 0,
+				rightTitle: 'netto (Teilchen)'
+			};
+		}
 		if (mode === 'osmosisLevel') {
 			return {
 				title: 'Füllhöhe (px)',
 				series: [
 					{ key: 'levelLeft', label: 'reines Wasser', color: SPECIES_COLORS.water },
 					{ key: 'levelRight', label: 'Lösung', color: SPECIES_COLORS.solute }
-				]
+				],
+				yMin: 300,
+				yMax: 700
 			};
 		}
 		if (mode === 'diffusion') {
@@ -90,9 +121,23 @@
 			borderColor: s.color,
 			backgroundColor: s.color,
 			borderWidth: 2,
+			borderDash: s.dashed ? [6, 4] : [],
 			pointRadius: 0,
-			tension: 0.2
+			tension: 0.2,
+			yAxisID: s.right ? 'y1' : 'y'
 		}));
+		const scales: Record<string, object> = {
+			x: { ticks: { color: '#888', maxTicksLimit: 8 }, grid: { color: '#333' }, title: { display: true, text: 'Zeit (s)', color: '#888' } },
+			y: { min: spec.yMin, max: spec.yMax, ticks: { color: '#888' }, grid: { color: '#333' } }
+		};
+		if (spec.series.some((s) => s.right)) {
+			scales.y1 = {
+				position: 'right',
+				ticks: { color: '#2ecc71' },
+				grid: { drawOnChartArea: false },
+				title: { display: true, text: spec.rightTitle ?? '', color: '#2ecc71' }
+			};
+		}
 		chart = new Chart(canvas, {
 			type: 'line',
 			data: { labels: [], datasets },
@@ -104,10 +149,7 @@
 					title: { display: true, text: spec.title, color: '#ccc' },
 					legend: { labels: { color: '#ccc', boxWidth: 10, padding: 6, font: { size: 11 } } }
 				},
-				scales: {
-					x: { ticks: { color: '#888', maxTicksLimit: 8 }, grid: { color: '#333' }, title: { display: true, text: 'Zeit (s)', color: '#888' } },
-					y: { min: spec.yMin, max: spec.yMax, ticks: { color: '#888' }, grid: { color: '#333' } }
-				}
+				scales
 			}
 		});
 	}
@@ -127,8 +169,8 @@
 			const key = `${c.mode}|${c.mode === 'osmosis' && c.membraneFixed}|${c.mode === 'brown' && c.brownBigCount}`;
 			if (key === currentKey) return;
 			currentKey = key;
-			build(specFor(c));
-			update($chartData);
+			build(specFor(c, variant));
+			update(get(chartData));
 		});
 		const unsubData = chartData.subscribe(update);
 		return () => {
@@ -146,7 +188,7 @@
 <style>
 	.chart-box {
 		position: relative;
-		height: 280px;
+		height: 260px;
 		background: #1c1c1c;
 		border: 1px solid #444;
 		border-radius: 4px;

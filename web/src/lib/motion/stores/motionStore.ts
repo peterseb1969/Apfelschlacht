@@ -3,7 +3,7 @@ import type { MotionChartPoint, MotionMode, MotionState } from '../engine/types'
 import {
 	DEFAULT_HERTZ, DEFAULT_TEMPERATURE_K, DEFAULT_BROWN_SMALL_COUNT, DEFAULT_DIFF_COUNT,
 	DEFAULT_WATER_COUNT, DEFAULT_SOLUTE_COUNT, DEFAULT_MEMBRANE_STIFFNESS,
-	DEFAULT_BROWN_BIG_COUNT, DEFAULT_LEVEL_WATER_COUNT, DEFAULT_LEVEL_SOLUTE_COUNT, DEFAULT_TRAIL_LENGTH
+	DEFAULT_BROWN_BIG_COUNT, DEFAULT_LEVEL_SOLUTE_COUNT, DEFAULT_TRAIL_LENGTH
 } from '../engine/constants';
 
 export interface MotionConfig {
@@ -25,9 +25,7 @@ export interface MotionConfig {
 	membraneStiffness: number;
 	membraneFixed: boolean;
 	// Osmosis with liquid levels
-	levelWaterCount: number;
 	levelSoluteCount: number;
-	hydrostatic: boolean;
 }
 
 export const running = writable(false);
@@ -47,9 +45,7 @@ export const config = writable<MotionConfig>({
 	soluteCount: DEFAULT_SOLUTE_COUNT,
 	membraneStiffness: DEFAULT_MEMBRANE_STIFFNESS,
 	membraneFixed: false,
-	levelWaterCount: DEFAULT_LEVEL_WATER_COUNT,
-	levelSoluteCount: DEFAULT_LEVEL_SOLUTE_COUNT,
-	hydrostatic: true
+	levelSoluteCount: DEFAULT_LEVEL_SOLUTE_COUNT
 });
 
 export const chartData = writable<MotionChartPoint[]>([]);

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MotionSimulation } from './MotionSimulation';
 import type { MotionMode } from './types';
+import { LEVEL_START_HEIGHT } from './constants';
 import { seedRandom } from '../../test/seededRandom';
 
 afterEach(() => vi.restoreAllMocks());
@@ -132,95 +133,69 @@ describe('MotionSimulation', () => {
 		expect(s.pressureRight).toBeGreaterThan(s.pressureLeft);
 	});
 
-	// These tests run full simulations to equilibrium; CI runners are several times slower than a laptop.
-	describe('osmosis with liquid levels', { timeout: 60_000 }, () => {
-		/** Average Δh (solution − pure water) over the second half of a run. */
-		function settle(configure: (s: MotionSimulation) => void, ticks = 16000) {
-			const sim = make('osmosisLevel', configure);
-			const start = sim.getState();
-			let sum = 0, n = 0, waterRight = 0, levelLeft = 0;
-			for (let t = 0; t < ticks; t++) {
+	// These tests run a dense liquid (8 sub-steps per tick); CI runners are much slower than a laptop.
+	describe('osmosis with liquid levels', { timeout: 180_000 }, () => {
+		it('closed containers start level and at equal pressure, and nothing crosses', () => {
+			const sim = make('osmosisLevel');
+			const mid = sim.width / 2;
+			const sides = sim.particles.map((p) => p.x < mid);
+			let dp = 0, n = 0;
+			for (let t = 0; t < 1500; t++) {
 				sim.tick(1 / sim.hertz);
-				if (t % 100 === 0) {
-					for (const p of sim.particles) {
-						const lid = p.x < sim.width / 2 ? sim.lids.left : sim.lids.right;
-						expect(p.y - p.r).toBeGreaterThanOrEqual(lid.y - 1e-9);
-						if (p.species === 'solute') expect(p.x).toBeGreaterThanOrEqual(sim.width / 2);
-					}
-				}
-				if (t > ticks / 2) {
-					const l = sim.levels;
-					sum += l.right - l.left;
-					levelLeft += l.left;
-					waterRight += sim.particles.filter((p) => p.species === 'water' && p.x >= sim.width / 2).length;
+				if (t > 300) {
+					const st = sim.getState();
+					dp += st.pressureRight - st.pressureLeft;
 					n++;
 				}
 			}
-			return { sim, start, dh: sum / n, waterRight: waterRight / n, levelLeft: levelLeft / n };
-		}
-
-		it('starts level and stays level without dissolved particles (no shrinking or swelling)', () => {
-			const { sim, start, dh } = settle((s) => (s.settings.levelSoluteCount = 0));
-			const l = sim.levels;
-			expect(Math.abs((l.left + l.right) / 2 - start.levelStart)).toBeLessThan(25);
-			expect(Math.abs(dh)).toBeLessThan(50);
+			const s = sim.getState();
+			expect(s.membraneOpen).toBe(false);
+			expect(s.levelLeft).toBe(LEVEL_START_HEIGHT);
+			expect(s.levelRight).toBe(LEVEL_START_HEIGHT);
+			expect(Math.abs(dp / n)).toBeLessThan(1.5); // total pressure ≈ 145
+			sim.particles.forEach((p, i) => expect(p.x < mid).toBe(sides[i]));
 		});
 
-		it('switching hydrostatic pressure off does not make both columns grow', () => {
-			const sim = make('osmosisLevel');
-			run(sim, 8000);
-			const before = sim.levels;
-			sim.settings.hydrostatic = false;
-			run(sim, 600);
-			const after = sim.levels;
-			const meanBefore = (before.left + before.right) / 2;
-			const meanAfter = (after.left + after.right) / 2;
-			expect(Math.abs(meanAfter - meanBefore)).toBeLessThan(25);
-			run(sim, 8000);
-			expect(sim.levels.left).toBeLessThan(before.left - 50);
-			expect(sim.levels.right).toBeGreaterThan(before.right + 50);
-		});
-
-		it('water crosses only through the membrane in the bottom part, never through the wall above', () => {
-			const sim = make('osmosisLevel', (s) => (s.settings.hydrostatic = false));
+		it('after inserting the membrane water flows into the solution at constant total volume', () => {
+			const sim = make('osmosisLevel', (s) => (s.settings.levelSoluteCount = 80));
 			const mid = sim.width / 2;
-			let throughMembrane = 0;
-			for (let t = 0; t < 6000; t++) {
+			const top = sim.membraneTop;
+			const volume = sim.heights.left + sim.heights.right;
+			sim.openMembrane();
+			let balance = 0, n = 0;
+			for (let t = 0; t < 7000; t++) {
 				const sides = sim.particles.map((p) => p.x < mid);
 				sim.tick(1 / sim.hertz);
 				sim.particles.forEach((p, i) => {
 					if ((p.x < mid) === sides[i]) return;
+					// only water crosses, and only through the membrane in the bottom part
+					// (it may have moved up by at most one tick's travel after passing in a sub-step)
 					expect(p.species).toBe('water');
-					expect(p.y - p.r).toBeGreaterThanOrEqual(sim.membraneTop - 1e-9);
-					throughMembrane++;
+					expect(p.y - p.r).toBeGreaterThanOrEqual(top - Math.abs(p.vy) - 3);
 				});
+				if (t % 100 === 0) expect(Math.abs(sim.heights.left + sim.heights.right - volume)).toBeLessThan(1e-6);
+				if (t > 4000) {
+					const st = sim.getState();
+					balance += st.overpressure - st.counterPressure;
+					n++;
+				}
 			}
-			expect(throughMembrane).toBeGreaterThan(100);
-		});
-
-		it('the solution level rises above pure water and settles (van \'t Hoff order of magnitude)', () => {
-			const { sim, start, dh, waterRight, levelLeft } = settle(() => {});
-			expect(dh).toBeGreaterThan(90);
-			expect(dh).toBeLessThan(300);
 			const s = sim.getState();
-			// water flowed into the solution; the pure-water level fell below the start
-			expect(waterRight).toBeGreaterThan(start.waterRight + 30);
-			expect(s.waterLeft + s.waterRight).toBe(sim.settings.levelWaterCount);
-			expect(levelLeft).toBeLessThan(start.levelStart - 30);
+			expect(s.levelDiffAvg).toBeGreaterThan(60);
+			expect(s.netTransfer).toBeGreaterThan(40);
+			// many crossings in both directions, nearly equal: a dynamic equilibrium
+			expect(s.rateLeftToRight).toBeGreaterThan(30);
+			expect(Math.abs(s.rateLeftToRight - s.rateRightToLeft)).toBeLessThan(0.15 * s.rateLeftToRight);
+			// in equilibrium the extra pressure of the solution equals the column's counter-pressure
+			expect(Math.abs(balance / n)).toBeLessThan(1.5);
 		});
 
-		it('more dissolved particles give a larger level difference', () => {
-			const few = settle((s) => (s.settings.levelSoluteCount = 20)).dh;
-			const many = settle((s) => (s.settings.levelSoluteCount = 80)).dh;
-			expect(many).toBeGreaterThan(few + 80);
+		it('without dissolved particles the levels stay level', () => {
+			const sim = make('osmosisLevel', (s) => (s.settings.levelSoluteCount = 0));
+			sim.openMembrane();
+			run(sim, 4000);
+			expect(Math.abs(sim.getState().levelDiffAvg)).toBeLessThan(60);
 		});
-
-		it('without hydrostatic pressure the inflow does not stop', () => {
-			const withHead = settle(() => {}).dh;
-			const without = settle((s) => (s.settings.hydrostatic = false)).dh;
-			expect(without).toBeGreaterThan(withHead * 2);
-		});
-
 	});
 
 	it('evolves identically per tick regardless of Hertz', () => {

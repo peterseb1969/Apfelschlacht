@@ -146,11 +146,11 @@ export class MotionRenderer {
 		const yL = H - state.levelLeft;
 		const yR = H - state.levelRight;
 
-		// membrane in the bottom part of the divider, solid wall above
-		const membraneTop = state.membraneTop;
+		// divider: solid until the membrane is inserted, then membrane in the bottom part
+		const wallBottom = state.membraneOpen ? state.membraneTop : H;
 		ctx.fillStyle = '#bdc3c7';
-		ctx.fillRect(mid - 3, 0, 6, membraneTop);
-		this.drawMembrane(mid, membraneTop, H);
+		ctx.fillRect(mid - 3, 0, 6, wallBottom);
+		if (state.membraneOpen) this.drawMembrane(mid, state.membraneTop, H);
 
 		// container walls
 		ctx.strokeStyle = '#bdc3c7';

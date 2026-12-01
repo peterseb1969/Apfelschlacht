@@ -21,9 +21,7 @@
 			soluteCount: cfg.soluteCount,
 			membraneStiffness: cfg.membraneStiffness,
 			membraneFixed: cfg.membraneFixed,
-			levelWaterCount: cfg.levelWaterCount,
-			levelSoluteCount: cfg.levelSoluteCount,
-			hydrostatic: cfg.hydrostatic
+			levelSoluteCount: cfg.levelSoluteCount
 		};
 		sim.setTargetTemperature(cfg.temperatureK);
 		sim.setMode(cfg.mode);
@@ -33,6 +31,10 @@
 
 	function handleRemoveWall() {
 		motionCanvas?.getSimulation()?.removeWall();
+	}
+
+	function handleOpenMembrane() {
+		motionCanvas?.getSimulation()?.openMembrane();
 	}
 </script>
 
@@ -45,8 +47,12 @@
 		<MotionCanvas bind:this={motionCanvas} />
 	</div>
 	<aside class="side-panel">
-		<MotionControlPanel onreset={handleReset} onremovewall={handleRemoveWall} />
+		<MotionControlPanel onreset={handleReset} onremovewall={handleRemoveWall} onopenmembrane={handleOpenMembrane} />
 		<MotionChart />
+		{#if $config.mode === 'osmosisLevel'}
+			<MotionChart variant={1} />
+			<MotionChart variant={2} />
+		{/if}
 	</aside>
 </div>
 

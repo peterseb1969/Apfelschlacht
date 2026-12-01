@@ -29,7 +29,15 @@
 					pressureRight: state.pressureRight
 				};
 			case 'osmosisLevel':
-				return { levelLeft: state.levelLeft, levelRight: state.levelRight };
+				return {
+					levelLeft: state.levelLeft,
+					levelRight: state.levelRight,
+					overpressure: state.overpressure,
+					counterPressure: state.counterPressure,
+					rateLeftToRight: state.rateLeftToRight,
+					rateRightToLeft: state.rateRightToLeft,
+					netTransfer: state.netTransfer
+				};
 		}
 	}
 
@@ -46,7 +54,6 @@
 			simulation.setTargetTemperature($config.temperatureK);
 			simulation.settings.membraneStiffness = $config.membraneStiffness;
 			simulation.settings.membraneFixed = $config.membraneFixed;
-			simulation.settings.hydrostatic = $config.hydrostatic;
 			if (simulation.settings.trailLength !== $config.trailLength) {
 				simulation.settings.trailLength = $config.trailLength;
 				simulation.limitTrails();
