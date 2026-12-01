@@ -15,8 +15,8 @@
 	const MODES: { value: MotionMode; label: string }[] = [
 		{ value: 'brown', label: 'Brownsche Bewegung' },
 		{ value: 'diffusion', label: 'Diffusion' },
-		{ value: 'osmosis', label: 'Osmose (bewegliche Membran)' },
-		{ value: 'osmosisLevel', label: 'Osmose (Flüssigkeitsspiegel)' }
+		{ value: 'osmosis', label: 'Osmose bei Gasen (bewegliche Membran)' },
+		{ value: 'osmosisLevel', label: 'Osmose in Flüssigkeiten (Flüssigkeitsspiegel)' }
 	];
 
 	function set<K extends keyof MotionConfig>(key: K, value: MotionConfig[K], reset = false) {
@@ -43,6 +43,8 @@
 		return Number((e.target as HTMLInputElement).value);
 	}
 
+	/** The permeating particles: helium in the gas experiment, water in the liquid one. */
+	let permeating = $derived($config.mode === 'osmosis' ? 'Helium' : 'Wasser');
 	let celsius = $derived(Math.round($config.temperatureK - 273));
 	let measuredK = $derived($latestState ? Math.round($latestState.temperatureK) : 0);
 </script>
@@ -50,7 +52,7 @@
 {#snippet originControls()}
 	<label class="checkbox-label">
 		<input type="checkbox" checked={$config.colorByOrigin} onchange={(e) => set('colorByOrigin', (e.target as HTMLInputElement).checked)} />
-		Wasser nach Herkunft färben
+		{permeating} nach Herkunft färben
 	</label>
 	{#if $config.colorByOrigin}
 		<div class="color-row">
@@ -68,8 +70,8 @@
 
 {#snippet originStats()}
 	{#if $config.colorByOrigin && $latestState}
-		<tr><td>Links: Wasser von rechts</td><td>{$latestState.foreignWaterLeftPct.toFixed(1)} %</td></tr>
-		<tr><td>Rechts: Wasser von links</td><td>{$latestState.foreignWaterRightPct.toFixed(1)} %</td></tr>
+		<tr><td>Links: {permeating} von rechts</td><td>{$latestState.foreignWaterLeftPct.toFixed(1)} %</td></tr>
+		<tr><td>Rechts: {permeating} von links</td><td>{$latestState.foreignWaterRightPct.toFixed(1)} %</td></tr>
 	{/if}
 {/snippet}
 
@@ -126,22 +128,33 @@
 				Lösung ist dann so gross wie der <b>osmotische Druck</b>.
 			</p>
 			<p class="tip">Mehr gelöste Teilchen oder höhere Temperatur → grösseres Δh.</p>
+			<p class="tip">
+				Osmose im Alltag: Kirschen platzen im Regen (Wasser dringt in die zuckerreichen Früchte), gesalzener Salat
+				welkt (Wasser verlässt die Blätter).
+			</p>
 			<p class="model">
 				Pro Sekunde gehen in beide Richtungen rund 65 Wasserteilchen durch die Membran; der Netto-Fluss ist viel
 				kleiner. Die Spiegel zittern, weil nur gut tausend Teilchen im Spiel sind; achte auf die Mittelwerte.
 			</p>
 		{:else}
 			<p>
-				Links reines Wasser, rechts eine Lösung (z. B. Zucker in Wasser). Die Membran ist
-				<b>halbdurchlässig</b>: Wasserteilchen passen durch, die grösseren gelösten Teilchen nicht.
+				Osmose gibt es auch bei Gasen. Links nur Helium, rechts ein Gemisch aus Helium und Luft. Die Membran ist
+				<b>halbdurchlässig</b>: die kleinen Heliumteilchen passen durch, die grösseren Luftteilchen (Stickstoff,
+				Sauerstoff) nicht.
 			</p>
 			<p>
-				Wasser strömt auf die Seite mit der höheren Konzentration an gelösten Teilchen: die Lösung nimmt zu und drückt die Membran nach
-				links (Kirschen platzen im Regen, gesalzener Salat welkt). Die Federkraft steht für die Zellwand, die dagegenhält.
+				Helium verteilt sich, bis es auf beiden Seiten gleich dicht ist. Die Luftteilchen stossen zusätzlich gegen die
+				Membran und drücken sie nach links: das Gemisch dehnt sich aus, und Helium strömt nach. Die Federkraft steht für
+				eine elastische Haut, die dagegenhält.
 			</p>
 			<p class="tip">
-				Fixierte Membran: das Wasser kann nicht nachströmen. Dafür entsteht auf der Lösungsseite ein Überdruck, der
-				<b>osmotische Druck</b>.
+				Beispiel: Ein mit Luft gefüllter Ballon, der in Helium liegt, wird grösser. Helium dringt viel schneller durch die
+				Gummihaut ein, als Luft hinausgelangt.
+			</p>
+			<p class="tip">
+				Fixierte Membran: es kann kein Helium nachströmen. Dafür ist der Druck auf der Gemischseite höher, und zwar
+				genau um den Druck der Luftteilchen allein. Das ist der <b>osmotische Druck</b>. Van 't Hoff erkannte, dass
+				gelöste Teilchen in einer Flüssigkeit denselben Druck erzeugen, als wären sie ein Gas im gleichen Volumen.
 			</p>
 		{/if}
 	</div>
@@ -206,11 +219,11 @@
 				</label>
 			{:else}
 				<label>
-					Anzahl Wasserteilchen: {$config.waterCount}
+					Anzahl Heliumteilchen: {$config.waterCount}
 					<input type="range" min={100} max={1000} step={50} value={$config.waterCount} onchange={(e) => set('waterCount', num(e), true)} />
 				</label>
 				<label>
-					Anzahl gelöste Teilchen: {$config.soluteCount}
+					Anzahl Luftteilchen (rechts): {$config.soluteCount}
 					<input type="range" min={0} max={120} step={5} value={$config.soluteCount} onchange={(e) => set('soluteCount', num(e), true)} />
 				</label>
 				<label>
@@ -248,9 +261,9 @@
 					<tr><td>Netto in die Lösung geflossen</td><td>{$latestState.netTransfer} Teilchen</td></tr>
 					{@render originStats()}
 				{:else}
-					<tr><td>Wasserteilchen links</td><td>{$latestState.waterLeft}</td></tr>
-					<tr><td>Wasserteilchen rechts</td><td>{$latestState.waterRight}</td></tr>
-					<tr><td>Volumen der Lösung</td><td>{$latestState.rightVolumePct.toFixed(0)} %</td></tr>
+					<tr><td>Heliumteilchen links</td><td>{$latestState.waterLeft}</td></tr>
+					<tr><td>Heliumteilchen rechts</td><td>{$latestState.waterRight}</td></tr>
+					<tr><td>Volumen des Gemischs</td><td>{$latestState.rightVolumePct.toFixed(0)} %</td></tr>
 					<tr><td>Druck links / rechts</td><td>{$latestState.pressureLeft.toFixed(2)} / {$latestState.pressureRight.toFixed(2)}</td></tr>
 					{@render originStats()}
 				{/if}

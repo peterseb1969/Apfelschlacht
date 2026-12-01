@@ -5,10 +5,11 @@ import {
 } from './scenes';
 import { CARDS } from './cards';
 
-const ALL: [string, () => Scene][] = [
-	['pure', pureSubstance], ['alloy', () => alloy(0.35)], ['solution', () => solution()],
-	['emulsion', () => emulsion()], ['suspension', () => suspension()], ['foam', () => foam()],
-	['fog', () => fog()], ['smoke', () => smoke()], ['granite', () => mixtureOfSolids()]
+/** Scene builders; the optional seed varies the starting arrangement. */
+const ALL: [string, (seed?: number) => Scene][] = [
+	['pure', () => pureSubstance()], ['alloy', (s) => alloy(0.35, s)], ['solution', (s) => solution(s)],
+	['emulsion', (s) => emulsion(s)], ['suspension', (s) => suspension(s)], ['foam', (s) => foam(s)],
+	['fog', (s) => fog(s)], ['smoke', (s) => smoke(s)], ['granite', (s) => mixtureOfSolids(s)]
 ];
 
 describe('Reinstoffe und Gemische scenes', () => {
@@ -80,9 +81,17 @@ describe('Reinstoffe und Gemische scenes', () => {
 	});
 
 	it('moving particles do not drift to one side (no ordering bias)', () => {
-		// Without a bias, the moving particles stay centred in the picture on average. Dense
-		// liquids need one run; sparse gases wander as a group, so their centre is averaged
-		// over many runs (chance cancels out, a systematic drift does not).
+		// Without a bias, the moving particles are centred on the free area of the picture (the
+		// picture minus droplets, grains and bubbles). Dense liquids need one run; sparse gases
+		// wander as a group, so they are averaged over many independent runs.
+		const freeAreaCentre = (s: Scene) => {
+			let area = SCENE_W * SCENE_H, mx = (SCENE_W / 2) * area, my = (SCENE_H / 2) * area;
+			for (const c of s.clusters) {
+				const a = Math.PI * c.r * c.r;
+				area -= a; mx -= c.x * a; my -= c.y * a;
+			}
+			return { x: mx / area, y: my / area };
+		};
 		for (const [name, build] of ALL) {
 			const probe = build().dots.filter((d) => d.motion !== 'solid' && d.cluster === undefined);
 			if (probe.length === 0) continue;
@@ -90,14 +99,43 @@ describe('Reinstoffe und Gemische scenes', () => {
 			let sx = 0, sy = 0;
 			for (let run = 0; run < runs; run++) {
 				const rand = rng(100 + run);
-				const s = build();
+				const s = build(1000 + run); // independent starting arrangements
 				const free = s.dots.filter((d) => d.motion !== 'solid' && d.cluster === undefined);
 				for (let t = 0; t < 4000; t++) stepScene(s, rand);
-				sx += free.reduce((a, d) => a + d.x, 0) / free.length;
-				sy += free.reduce((a, d) => a + d.y, 0) / free.length;
+				const expected = freeAreaCentre(s);
+				sx += free.reduce((a, d) => a + d.x, 0) / free.length - expected.x;
+				sy += free.reduce((a, d) => a + d.y, 0) / free.length - expected.y;
 			}
-			expect(Math.abs(sx / runs - SCENE_W / 2), name).toBeLessThan(10);
-			expect(Math.abs(sy / runs - SCENE_H / 2), name).toBeLessThan(10);
+			expect(Math.abs(sx / runs), name).toBeLessThan(8);
+			expect(Math.abs(sy / runs), name).toBeLessThan(8);
+		}
+	});
+
+	it('gas particles fly straight and keep their speed until they hit something', () => {
+		for (const [name, build] of [['fog', fog], ['smoke', smoke]] as const) {
+			const s = build();
+			const gas = s.dots.filter((d) => d.motion === 'gas' && d.cluster === undefined);
+			const energy = () =>
+				gas.reduce((e, d) => e + 0.5 * (d.vx ** 2 + d.vy ** 2), 0) +
+				s.clusters.reduce((e, c) => e + 0.5 * c.mass * (c.vx ** 2 + c.vy ** 2), 0);
+			const e0 = energy();
+			const rand = rng(5);
+			for (let t = 0; t < 3000; t++) {
+				const before = gas.map((d) => ({ x: d.x, y: d.y, vx: d.vx, vy: d.vy }));
+				stepScene(s, rand);
+				gas.forEach((d, i) => {
+					const b = before[i];
+					if (d.vx === b.vx && d.vy === b.vy) return;
+					// a change of course needs a wall, another gas particle or a droplet/grain nearby
+					const reach = d.r + Math.hypot(b.vx, b.vy) + 3;
+					const nearWall = b.x < reach || b.x > SCENE_W - reach || b.y < reach || b.y > SCENE_H - reach;
+					const nearCluster = s.clusters.some((c) => Math.hypot(b.x - c.x, b.y - c.y) < c.r + reach + 1);
+					const nearGas = before.some((o, j) => j !== i && Math.hypot(b.x - o.x, b.y - o.y) < 2 * reach + 2);
+					expect(nearWall || nearCluster || nearGas, name).toBe(true);
+				});
+			}
+			// elastic collisions: total kinetic energy of gas and droplets/grains is conserved
+			expect(Math.abs(energy() - e0) / e0, name).toBeLessThan(1e-9);
 		}
 	});
 

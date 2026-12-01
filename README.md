@@ -216,14 +216,14 @@ Create and edit custom reactions via a full-featured modal editor:
 
 ### Teilchenbewegung (Particle Motion)
 
-Four experiments that make the particle model visible: Brownian motion, diffusion, and two osmosis setups. Particles collide elastically; a thermostat holds the chosen temperature, shown in kelvin and °C.
+Four experiments that make the particle model visible: Brownian motion, diffusion, osmosis in gases and osmosis in liquids. Particles collide elastically; a thermostat holds the chosen temperature, shown in kelvin and °C.
 
 | Experiment | What you see |
 |------------|--------------|
 | Brownian motion | One to five large particles (e.g. fat droplets in milk) among many small ones, each with its own colour and trail. Hide the small particles to get the microscope view (macroscopic observation); show them to see why it jitters (microscopic explanation). |
 | Diffusion | Red and blue particles separated by a wall. Remove the wall and they mix by themselves until each side holds half of each, a homogeneous mixture in dynamic equilibrium. Warmer = faster. |
-| Osmosis (movable membrane) | Pure water on the left, a solution on the right, separated by a semi-permeable membrane that lets water through but not the larger dissolved particles. The membrane is held by a spring (the cell wall): dissolved particles push it toward the water side, the solution grows and water flows in. With the membrane fixed, water cannot flow in and an overpressure (osmotic pressure) appears on the solution side instead. |
-| Osmosis (liquid levels) | Two closed containers of a dense liquid: pure water and a solution, at equal level and equal pressure. Insert the semi-permeable membrane (bottom 35 % of the divider): water flows into the solution, its level rises and the pure-water level falls, until the extra pressure of the solution equals the counter-pressure of the higher column (ρ·g·Δh). Charts show the levels, the overpressure against the counter-pressure, and the water crossing the membrane per second in each direction plus the net amount moved. |
+| Osmosis in gases (movable membrane) | Pure helium on the left, a mixture of helium and air on the right. The semi-permeable membrane lets the small helium particles through but not the larger air particles. Helium evens out its density on both sides; the air particles additionally push the membrane toward the helium side (held by a spring, an elastic skin), so the mixture expands and helium flows in, like an air-filled balloon lying in helium. With the membrane fixed, the mixture side has a higher pressure, exactly the pressure of the air particles alone: the osmotic pressure (van 't Hoff: dissolved particles exert the pressure they would as a gas in the same volume). |
+| Osmosis in liquids (liquid levels) | Two closed containers of a dense liquid: pure water and a solution, at equal level and equal pressure. Insert the semi-permeable membrane (bottom 35 % of the divider): water flows into the solution, its level rises and the pure-water level falls, until the extra pressure of the solution equals the counter-pressure of the higher column (ρ·g·Δh). Charts show the levels, the overpressure against the counter-pressure, and the water crossing the membrane per second in each direction plus the net amount moved. |
 
 **Osmosis model (liquid levels):** the particles cover about 65 % of the area, like molecules in a liquid (2D discs crystallise above ~70 %), and move in 8 sub-steps per tick because they nearly touch. Pressure is how often and how hard particles hit each other and the walls; in a dense liquid a barely noticeable squeeze makes them hit far more often, so the liquid is nearly incompressible (3 % less volume → 13 % more pressure) and its density stays within a few percent. The two surfaces are coupled like a U-tube, so the total volume is exactly constant. Each container has its own heat bath, so neither side can stay warmer. The containers start at equal pressure (water split with a measured correction for the dissolved particles). In equilibrium the solution's overpressure equals ρ·g·Δh within the noise; about 65 water particles cross per second in each direction while the net flow is much smaller. Temperature range 280–370 K (liquid water).
 
@@ -235,7 +235,7 @@ Four experiments that make the particle model visible: Brownian motion, diffusio
 
 ### Reinstoffe und Gemische (Pure Substances and Mixtures)
 
-Nine cards showing a pure substance and the mixture types of the chemistry unit, each "as seen by eye" (a colour swatch) and in the particle model (animated): solids vibrate in place, liquids are densely packed and slide past each other, gases are far apart and fly freely.
+Nine cards showing a pure substance and the mixture types of the chemistry unit, each "as seen by eye" (a colour swatch) and in the particle model (animated): solids vibrate in place, liquids are densely packed and slide past each other, gases are far apart and fly in straight lines until they collide (elastic collisions; droplets and grains floating in a gas are moved only by these hits, i.e. Brownian motion).
 
 | Card | Type | What in what |
 |------|------|--------------|

@@ -113,8 +113,8 @@ export class MotionRenderer {
 		ctx.stroke();
 		ctx.setLineDash([]);
 
-		this.label('reines Wasser', X / 2, 36);
-		this.label('Lösung', X + (W - X) / 2, 36);
+		this.label('nur Helium', X / 2, 36);
+		this.label('Helium + Luft', X + (W - X) / 2, 36);
 	}
 
 	private drawMembrane(x: number, y0: number, y1: number): void {

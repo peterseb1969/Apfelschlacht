@@ -490,9 +490,10 @@ export class MotionSimulation {
 	// ---------------------------------------------------------------- osmosis (movable membrane)
 
 	/**
-	 * Semi-permeable membrane: water passes, dissolved particles bounce off it.
-	 * The membrane is held by a spring (like a cell wall); dissolved particles push it
-	 * toward the water side, so the solution side grows and water flows in.
+	 * Gas osmosis: a semi-permeable membrane lets the small particles (helium, species 'water')
+	 * through; the large ones (air, species 'solute') bounce off it. The membrane is held by a
+	 * spring (an elastic skin); the air particles push it toward the helium side, so the mixture
+	 * expands and helium flows in.
 	 */
 	private updateMembrane(): void {
 		const M = MEMBRANE_MASS;

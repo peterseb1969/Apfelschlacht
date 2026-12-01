@@ -31,6 +31,8 @@ export interface Cluster {
 	motion: Motion;
 	/** Bubbles are hollow: the surrounding liquid stays out and an outline is drawn. */
 	hollow: boolean;
+	/** Mass for collisions with gas particles (gas particle = 1). */
+	mass: number;
 	outline?: string;
 }
 
@@ -104,9 +106,21 @@ function solidDot(x: number, y: number, r: number, color: string): Dot {
 	return { x, y, ax: x, ay: y, vx: 0, vy: 0, r, color, motion: 'solid' };
 }
 
+/** Gas particles: speed spread like a 2D Maxwell distribution (mean ≈ 1.25 px per frame). */
+const GAS_SIGMA = 1;
+/** Mass of one particle inside a droplet or grain, relative to a gas particle. */
+const CLUSTER_MEMBER_MASS = 4;
+
+function gaussian(rand: () => number): number {
+	const u = 1 - rand();
+	return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand());
+}
+
 function freeDot(x: number, y: number, r: number, color: string, motion: Motion, rand: () => number): Dot {
-	const speed = motion === 'gas' ? 1.2 : 0.4;
-	return { x, y, ax: 0, ay: 0, vx: (rand() - 0.5) * speed, vy: (rand() - 0.5) * speed, r, color, motion };
+	if (motion === 'gas') {
+		return { x, y, ax: 0, ay: 0, vx: GAS_SIGMA * gaussian(rand), vy: GAS_SIGMA * gaussian(rand), r, color, motion };
+	}
+	return { x, y, ax: 0, ay: 0, vx: (rand() - 0.5) * 0.4, vy: (rand() - 0.5) * 0.4, r, color, motion };
 }
 
 /** Place clusters without overlapping each other. */
@@ -122,7 +136,7 @@ function placeClusters(
 			y = r + 4 + rand() * (SCENE_H - 2 * r - 8);
 			if (clusters.every((c) => (c.x - x) ** 2 + (c.y - y) ** 2 > (c.r + r + 6) ** 2)) break;
 		}
-		clusters.push({ x, y, vx: 0, vy: 0, r, motion, hollow, outline });
+		clusters.push({ x, y, vx: 0, vy: 0, r, motion, hollow, outline, mass: Infinity });
 	}
 	return clusters;
 }
@@ -131,9 +145,12 @@ function placeClusters(
 function fillClusters(scene: Scene, first: number, spacing: number, r: number, color: string): void {
 	for (let ci = first; ci < scene.clusters.length; ci++) {
 		const c = scene.clusters[ci];
-		for (const [x, y] of latticePoints(spacing, c)) {
+		const members = latticePoints(spacing, c);
+		for (const [x, y] of members) {
 			scene.dots.push({ x, y, ax: x - c.x, ay: y - c.y, vx: 0, vy: 0, r, color, motion: 'solid', cluster: ci });
 		}
+		// droplets and grains are much heavier than a gas particle
+		c.mass = members.length * CLUSTER_MEMBER_MASS;
 	}
 }
 
@@ -244,7 +261,7 @@ export function foam(seed = 5): Scene {
 			const d = rand() * (c.r - 6);
 			scene.dots.push({
 				x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d, ax: 0, ay: 0,
-				vx: (rand() - 0.5) * 1.2, vy: (rand() - 0.5) * 1.2, r: 3, color: COLORS.air, motion: 'gas', cluster: ci
+				vx: GAS_SIGMA * gaussian(rand), vy: GAS_SIGMA * gaussian(rand), r: 3, color: COLORS.air, motion: 'gas', cluster: ci
 			});
 		}
 	}
@@ -297,21 +314,28 @@ export function mixtureOfSolids(seed = 8): Scene {
 
 // ---------------------------------------------------------------- animation
 
-/** Advance a scene by one animation frame. */
+/**
+ * Advance a scene by one animation frame.
+ * - Solids vibrate around their place.
+ * - Liquid particles are jostled by their close neighbours all the time (random kicks,
+ *   pushed apart where they overlap), so they slide past each other.
+ * - Gas particles fly in straight lines at constant speed and only change course when they
+ *   hit a wall, another gas particle or a droplet/grain (elastic collisions). Droplets and
+ *   grains floating in a gas are moved only by these hits: Brownian motion.
+ */
 export function stepScene(scene: Scene, rand: () => number = Math.random): void {
 	const { w, h } = scene;
 	separateFreeDots(scene);
+
 	for (const c of scene.clusters) {
 		if (c.motion === 'solid') continue;
-		const kick = c.motion === 'gas' ? 0.05 : 0.02;
-		c.vx = (c.vx + (rand() - 0.5) * kick) * 0.98;
-		c.vy = (c.vy + (rand() - 0.5) * kick) * 0.98;
+		if (c.motion === 'liquid') {
+			c.vx = (c.vx + (rand() - 0.5) * 0.02) * 0.98;
+			c.vy = (c.vy + (rand() - 0.5) * 0.02) * 0.98;
+		}
 		c.x += c.vx;
 		c.y += c.vy;
-		if (c.x < c.r + 2 || c.x > w - c.r - 2) c.vx = -c.vx;
-		if (c.y < c.r + 2 || c.y > h - c.r - 2) c.vy = -c.vy;
-		c.x = Math.min(w - c.r - 2, Math.max(c.r + 2, c.x));
-		c.y = Math.min(h - c.r - 2, Math.max(c.r + 2, c.y));
+		bounceWalls(c, c.r + 2, w, h);
 	}
 
 	for (const d of scene.dots) {
@@ -326,30 +350,20 @@ export function stepScene(scene: Scene, rand: () => number = Math.random): void 
 			d.y = by + d.vy;
 			continue;
 		}
-		const kick = d.motion === 'gas' ? 0.5 : 0.25;
-		const keep = d.motion === 'gas' ? 0.99 : 0.9;
-		d.vx = (d.vx + (rand() - 0.5) * kick) * keep;
-		d.vy = (d.vy + (rand() - 0.5) * kick) * keep;
-		d.x += d.vx;
-		d.y += d.vy;
-		if (c) {
-			// gas trapped in a bubble stays inside it
-			const dx = d.x - c.x, dy = d.y - c.y;
-			const dist = Math.hypot(dx, dy);
-			const max = c.r - d.r - 1;
-			if (dist > max) {
-				d.x = c.x + (dx / dist) * max;
-				d.y = c.y + (dy / dist) * max;
-				d.vx = -d.vx;
-				d.vy = -d.vy;
-			}
+		if (d.motion === 'gas') {
+			d.x += d.vx;
+			d.y += d.vy;
+			if (c) bounceInside(d, c);
+			else bounceWalls(d, d.r, w, h);
 			continue;
 		}
-		if (d.x < d.r || d.x > w - d.r) d.vx = -d.vx;
-		if (d.y < d.r || d.y > h - d.r) d.vy = -d.vy;
-		d.x = Math.min(w - d.r, Math.max(d.r, d.x));
-		d.y = Math.min(h - d.r, Math.max(d.r, d.y));
-		// free particles stay outside droplets, grains and bubbles
+		// liquid
+		d.vx = (d.vx + (rand() - 0.5) * 0.25) * 0.9;
+		d.vy = (d.vy + (rand() - 0.5) * 0.25) * 0.9;
+		d.x += d.vx;
+		d.y += d.vy;
+		bounceWalls(d, d.r, w, h);
+		// liquid particles stay outside droplets, grains and bubbles
 		for (const o of scene.clusters) {
 			const dx = d.x - o.x, dy = d.y - o.y;
 			const dist = Math.hypot(dx, dy) || 1;
@@ -365,14 +379,86 @@ export function stepScene(scene: Scene, rand: () => number = Math.random): void 
 			}
 		}
 	}
+
+	collideGas(scene);
 }
 
-/** Free (liquid or gas) particles push each other apart, so a liquid stays dense but does not pile up. */
+/** Reflect off the walls of the picture (keeping speed). */
+function bounceWalls(p: { x: number; y: number; vx: number; vy: number }, margin: number, w: number, h: number): void {
+	if (p.x < margin) { p.x = 2 * margin - p.x; p.vx = Math.abs(p.vx); }
+	else if (p.x > w - margin) { p.x = 2 * (w - margin) - p.x; p.vx = -Math.abs(p.vx); }
+	if (p.y < margin) { p.y = 2 * margin - p.y; p.vy = Math.abs(p.vy); }
+	else if (p.y > h - margin) { p.y = 2 * (h - margin) - p.y; p.vy = -Math.abs(p.vy); }
+}
+
+/** Gas trapped in a bubble reflects off the bubble wall (keeping speed). */
+function bounceInside(d: Dot, c: Cluster): void {
+	const dx = d.x - c.x, dy = d.y - c.y;
+	const dist = Math.hypot(dx, dy) || 1;
+	const max = c.r - d.r - 1;
+	if (dist <= max) return;
+	const nx = dx / dist, ny = dy / dist;
+	d.x = c.x + nx * max;
+	d.y = c.y + ny * max;
+	const vn = d.vx * nx + d.vy * ny;
+	if (vn > 0) {
+		d.vx -= 2 * vn * nx;
+		d.vy -= 2 * vn * ny;
+	}
+}
+
+/** Elastic collisions of free gas particles with each other and with droplets/grains. */
+function collideGas(scene: Scene): void {
+	const gas = scene.dots.filter((d) => d.motion === 'gas' && d.cluster === undefined);
+	for (let i = 0; i < gas.length; i++) {
+		const a = gas[i];
+		// with other gas particles (equal mass: exchange the velocity along the line of centres)
+		for (let j = i + 1; j < gas.length; j++) {
+			const b = gas[j];
+			const dx = a.x - b.x, dy = a.y - b.y;
+			const dist = Math.hypot(dx, dy);
+			const min = a.r + b.r;
+			if (dist >= min || dist === 0) continue;
+			const nx = dx / dist, ny = dy / dist;
+			const vn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+			if (vn < 0) {
+				a.vx -= vn * nx; a.vy -= vn * ny;
+				b.vx += vn * nx; b.vy += vn * ny;
+			}
+			const push = (min - dist) / 2;
+			a.x += nx * push; a.y += ny * push;
+			b.x -= nx * push; b.y -= ny * push;
+		}
+		// with droplets and grains (much heavier)
+		for (const c of scene.clusters) {
+			if (c.hollow) continue;
+			const dx = a.x - c.x, dy = a.y - c.y;
+			const dist = Math.hypot(dx, dy);
+			const min = c.r + a.r;
+			if (dist >= min || dist === 0) continue;
+			const nx = dx / dist, ny = dy / dist;
+			a.x = c.x + nx * min;
+			a.y = c.y + ny * min;
+			const vn = (a.vx - c.vx) * nx + (a.vy - c.vy) * ny;
+			if (vn >= 0) continue;
+			if (!Number.isFinite(c.mass) || c.motion === 'solid') {
+				a.vx -= 2 * vn * nx;
+				a.vy -= 2 * vn * ny;
+				continue;
+			}
+			const j = (-2 * vn) / (1 + 1 / c.mass);
+			a.vx += j * nx; a.vy += j * ny;
+			c.vx -= (j / c.mass) * nx; c.vy -= (j / c.mass) * ny;
+		}
+	}
+}
+
+/** Liquid particles push each other apart, so a liquid stays dense but does not pile up. */
 function separateFreeDots(scene: Scene): void {
 	const CELL = 14;
 	const cols = Math.ceil(scene.w / CELL) + 1;
 	const grid = new Map<number, Dot[]>();
-	const free = scene.dots.filter((d) => d.motion !== 'solid' && d.cluster === undefined);
+	const free = scene.dots.filter((d) => d.motion === 'liquid' && d.cluster === undefined);
 	for (const d of free) {
 		const key = Math.floor(d.y / CELL) * cols + Math.floor(d.x / CELL);
 		const cell = grid.get(key);

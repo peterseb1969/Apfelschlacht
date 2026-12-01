@@ -47,7 +47,7 @@
 		}
 		if (variant === 3) {
 			return {
-				title: 'Durchmischung: Wasser von der anderen Seite (%)',
+				title: `Durchmischung: ${mode === 'osmosis' ? 'Helium' : 'Wasser'} von der anderen Seite (%)`,
 				series: [
 					{ key: 'foreignLeft', label: 'links, von rechts', color: c.originColorRight },
 					{ key: 'foreignRight', label: 'rechts, von links', color: c.originColorLeft }
@@ -103,16 +103,16 @@
 			return {
 				title: 'Druck auf die Aussenwände',
 				series: [
-					{ key: 'pressureLeft', label: 'Druck links (Wasser)', color: SPECIES_COLORS.water },
-					{ key: 'pressureRight', label: 'Druck rechts (Lösung)', color: SPECIES_COLORS.solute }
+					{ key: 'pressureLeft', label: 'Druck links (nur Helium)', color: SPECIES_COLORS.water },
+					{ key: 'pressureRight', label: 'Druck rechts (Helium + Luft)', color: SPECIES_COLORS.solute }
 				]
 			};
 		}
 		return {
-			title: 'Anzahl Wasserteilchen',
+			title: 'Anzahl Heliumteilchen',
 			series: [
-				{ key: 'waterLeft', label: 'Wasser links', color: SPECIES_COLORS.water },
-				{ key: 'waterRight', label: 'Wasser rechts (Lösung)', color: SPECIES_COLORS.solute }
+				{ key: 'waterLeft', label: 'Helium links', color: SPECIES_COLORS.water },
+				{ key: 'waterRight', label: 'Helium rechts (im Gemisch)', color: SPECIES_COLORS.solute }
 			],
 			yMin: 0
 		};
