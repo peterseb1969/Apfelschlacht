@@ -1,4 +1,4 @@
-# Apfelschlacht, Steady State, Chemie, Teilchenbewegung & Stoffe
+# Apfelschlacht, Steady State, Chemie, Teilchenbewegung, Stoffe & Aggregatzustände
 
 Eine Sammlung interaktiver Simulationen, gebaut mit SvelteKit. Gleichgewichtsdynamik in kompetitiven und chemischen Systemen zum Anfassen. Urspruenglich ein Python-Arcade-Projekt, jetzt vollstaendig als moderne Web-Anwendung umgesetzt.
 
@@ -253,6 +253,24 @@ Neun Karten zu einem Reinstoff und den Gemischtypen aus dem Chemie-Kapitel, jewe
 
 ---
 
+### Aggregatzustaende
+
+Ein Temperatur-Energie-Diagramm im Teilchenmodell. Die Teilchen ziehen sich an (Morse-Potential), eine Heizplatte fuehrt mit konstanter Leistung Energie zu oder ab, ein Deckel mit Gewichten haelt den Druck konstant. Die Teilchen sind nach Zustand gefaerbt, bestimmt aus ihrer Umgebung: gasfoermig = nicht Teil eines grossen zusammenhaengenden Clusters; fest = hexagonal geordnet, an einen solchen Kristall gebunden oder behaelt seine Nachbarn (fliesst nicht); fluessig = kondensiert und fliessend.
+
+| Stoff | Was passiert |
+|-------|--------------|
+| Modellstoff | Fest → schmilzt → fluessig → siedet → gasfoermig. Das Sieden verlaeuft fast flach und dauert viel laenger als das Schmelzen (Verdampfungswaerme). Beim Kuehlen wird die Kurve rueckwaerts durchlaufen: Kondensieren und Erstarren setzen dieselbe Energie frei. |
+| Wie Trockeneis | Kurzreichweitige Anziehung. Im offenen Behaelter (Standard) sublimiert der Feststoff: fest → gasfoermig ohne Fluessigkeit, bei fast gleichbleibender Temperatur (~200 K, nahe an echtem Trockeneis). Unter dem Deckel bleibt der Dampf, der Druck steigt und der Stoff schmilzt, so wie echtes CO₂ erst ueber 5,2 bar fluessig wird. |
+| Gemisch | Die Haelfte der Teilchen zieht sich schwaecher an (leichter fluechtig, heller Punkt). Der Dampf besteht zuerst fast nur aus diesem Stoff, die Fluessigkeit behaelt mehr vom anderen: das Gemisch siedet ueber einen Temperaturbereich (Prinzip der Destillation). |
+
+**Steuerung:** Stoff, Heizen/Kuehlen (−100…+100 %), Tempo (1–10 Simulationsschritte pro Bild), offener Behaelter (Verdunsten und Verdunstungskaelte), Gewicht des Deckels / Druck (kleinerer Druck → tiefere Siedetemperatur).
+
+**Diagramme:** Temperatur gegen zugefuehrte Energie (Temperatur-Energie-Diagramm) sowie Anteil fester, fluessiger und gasfoermiger Teilchen gegen zugefuehrte Energie.
+
+**Modellhinweise:** Die Temperatur ist die mittlere Bewegungsenergie; angezeigt wird sie mit einem festen Faktor (550 K pro Modelleinheit), sodass der Modellstoff bei etwa 373 K siedet. In einer flachen 2D-Welt schmelzen Kristalle ueber einen Bereich statt an einem scharfen Punkt (wenig Schmelzwaerme in 2D); das Schmelzen zeigt sich daher als Abflachung, nicht als Plateau, was in der Seitenleiste erklaert wird. Die Heizung pausiert bei 700 K.
+
+---
+
 ## Ausfuehren
 
 ### Web-App (empfohlen)
@@ -306,6 +324,7 @@ web/src/
     chemistry/+page.svelte       # Chemie-Reaktionssimulator
     teilchenbewegung/+page.svelte # Brownsche Bewegung, Diffusion, Osmose
     stoffe/+page.svelte          # Reinstoffe und Gemische
+    zustaende/+page.svelte       # Aggregatzustaende: Temperatur-Energie-Diagramm
   lib/
     engine/                      # Apfelschlacht Simulations-Engine
     render/                      # Apfelschlacht Canvas-Renderer
@@ -328,6 +347,7 @@ web/src/
       stores/                    # State-Stores
       components/                # UI (Bedienfeld mit Erklaerungen, Diagramm)
     stoffe/                      # Teilchenbilder und Karten zu Reinstoffen und Gemischen
+    phases/                      # Aggregatzustaende: Engine mit anziehenden Teilchen, Renderer, Diagramme
 ```
 
 ## Credits

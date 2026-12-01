@@ -1,4 +1,4 @@
-# Apfelschlacht, Steady State, Chemie, Teilchenbewegung & Stoffe
+# Apfelschlacht, Steady State, Chemie, Teilchenbewegung, Stoffe & Aggregatzustände
 
 A collection of interactive simulations built with SvelteKit, exploring steady-state dynamics in competitive and chemical systems. Originally a Python Arcade project, now fully rewritten as a modern web application.
 
@@ -253,6 +253,24 @@ Nine cards showing a pure substance and the mixture types of the chemistry unit,
 
 ---
 
+### Aggregatzustände (States of Matter)
+
+A heating curve in the particle model. Particles attract each other (Morse potential), a heater plate adds or removes energy at constant power, and a weighted lid keeps the pressure constant. Particles are coloured by state, measured from their neighbourhood: gas = not part of a large connected cluster; solid = hexagonally ordered, bound to such a crystal, or keeping its neighbours (does not flow); liquid = condensed and flowing.
+
+| Substance | What happens |
+|-----------|--------------|
+| Model substance | Solid → melts → liquid → boils → gas. The boiling stretch is nearly flat and much longer than melting (heat of vaporization). Cooling retraces the curve: condensation and freezing release the same energy. |
+| Like dry ice | Short-range attraction. In an open container (default) the solid sublimates: solid → gas without liquid, at an almost constant temperature (~200 K, close to real dry ice). Under the lid the vapour stays, the pressure rises and it melts, just as real CO₂ only becomes liquid above 5.2 bar. |
+| Mixture | Half the particles attract more weakly (more volatile, white dot). The vapour first consists mostly of the volatile component and the liquid keeps more of the other, so the mixture boils over a temperature range (principle of distillation). |
+
+**Controls:** substance, heat/cool power (−100…+100 %), speed (1–10 simulation frames per animation frame), open container (evaporation and evaporative cooling), lid weight / pressure (lower pressure → lower boiling point).
+
+**Charts:** temperature against added energy (the heating curve), and the share of solid, liquid and gaseous particles against added energy.
+
+**Model notes:** temperature is the mean kinetic energy; the display uses a fixed factor (550 K per model unit) so the model substance boils near 373 K. In a flat 2D world crystals melt over a range rather than at a sharp point (2D melting has little latent heat), so melting shows as a flattening of the curve rather than a plateau; the sidebar says so. The heater pauses at 700 K.
+
+---
+
 ## Running
 
 ### Web App (recommended)
@@ -306,6 +324,7 @@ web/src/
     chemistry/+page.svelte       # Chemistry reaction simulator
     teilchenbewegung/+page.svelte # Brownian motion, diffusion, osmosis
     stoffe/+page.svelte          # Pure substances and mixtures
+    zustaende/+page.svelte       # States of matter: heating curve
   lib/
     engine/                      # Apfelschlacht simulation engine
     render/                      # Apfelschlacht canvas renderer
@@ -328,6 +347,7 @@ web/src/
       stores/                    # State stores
       components/                # UI (control panel with explanations, chart)
     stoffe/                      # Particle scenes and cards for pure substances and mixtures
+    phases/                      # States of matter: attractive-particle engine, renderer, charts
 ```
 
 ## Credits
