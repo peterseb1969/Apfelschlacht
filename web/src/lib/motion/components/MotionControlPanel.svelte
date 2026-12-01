@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { MIN_HERTZ, MAX_HERTZ, MIN_TEMPERATURE_K, MAX_TEMPERATURE_K } from '../engine/constants';
+	import { MIN_HERTZ, MAX_HERTZ, MIN_TEMPERATURE_K, MAX_TEMPERATURE_K, MAX_BROWN_BIG_COUNT } from '../engine/constants';
 	import { running, config, latestState, type MotionConfig } from '../stores/motionStore';
 	import type { MotionMode } from '../engine/types';
 
@@ -8,13 +8,28 @@
 	const MODES: { value: MotionMode; label: string }[] = [
 		{ value: 'brown', label: 'Brownsche Bewegung' },
 		{ value: 'diffusion', label: 'Diffusion' },
-		{ value: 'osmosis', label: 'Osmose' }
+		{ value: 'osmosis', label: 'Osmose (bewegliche Membran)' },
+		{ value: 'osmosisLevel', label: 'Osmose (Flüssigkeitsspiegel)' }
 	];
 
+	/** The level experiment models liquid water; very low temperatures would freeze the model. */
+	const LEVEL_MIN_TEMPERATURE_K = 150;
+
 	function set<K extends keyof MotionConfig>(key: K, value: MotionConfig[K], reset = false) {
-		config.update((c) => ({ ...c, [key]: value }));
+		config.update((c) => {
+			const next = { ...c, [key]: value };
+			if (next.mode === 'osmosisLevel') next.temperatureK = Math.max(LEVEL_MIN_TEMPERATURE_K, next.temperatureK);
+			return next;
+		});
 		if (reset) onreset();
 	}
+
+	let minTemperature = $derived($config.mode === 'osmosisLevel' ? LEVEL_MIN_TEMPERATURE_K : MIN_TEMPERATURE_K);
+	let meanBrownDistance = $derived(
+		$latestState && $latestState.brownDistances.length
+			? $latestState.brownDistances.reduce((a, b) => a + b, 0) / $latestState.brownDistances.length
+			: 0
+	);
 
 	function num(e: Event): number {
 		return Number((e.target as HTMLInputElement).value);
@@ -59,6 +74,23 @@
 				bewegen sich aber weiter.
 			</p>
 			<p class="tip">Vergleiche bei 100 K und bei 500 K: wärmer = schneller.</p>
+		{:else if $config.mode === 'osmosisLevel'}
+			<p>
+				Zwei Behälter, getrennt durch eine halbdurchlässige Membran. Zu Beginn stehen reines Wasser und Lösung
+				gleich hoch. Wasser strömt in die Lösung: ihr Spiegel steigt, der Spiegel des reinen Wassers sinkt.
+			</p>
+			<p>
+				Die höhere Flüssigkeitssäule drückt mit ihrem Gewicht zurück (<b>hydrostatischer Druck</b>). Sobald dieser
+				Gegendruck so gross ist wie der <b>osmotische Druck</b>, bleibt der Höhenunterschied Δh stehen.
+			</p>
+			<p class="tip">
+				Mehr gelöste Teilchen oder höhere Temperatur → grösseres Δh. Schalte den hydrostatischen Druck aus: dann hört
+				das Einströmen nicht auf, bis der Behälter voll ist.
+			</p>
+			<p class="model">
+				Modell: Die Oberfläche wirkt wie ein Deckel, der die Flüssigkeit zusammenhält. Sein Gewicht wächst mit der
+				Füllhöhe, so wie der Druck einer höheren Wassersäule.
+			</p>
 		{:else}
 			<p>
 				Links reines Wasser, rechts eine Lösung (z. B. Zucker in Wasser). Die Membran ist
@@ -80,7 +112,7 @@
 		<div class="controls">
 			<label>
 				Temperatur: {$config.temperatureK} K ({celsius} °C)
-				<input type="range" min={MIN_TEMPERATURE_K} max={MAX_TEMPERATURE_K} step={10} value={$config.temperatureK} oninput={(e) => set('temperatureK', num(e))} />
+				<input type="range" min={minTemperature} max={MAX_TEMPERATURE_K} step={10} value={$config.temperatureK} oninput={(e) => set('temperatureK', num(e))} />
 			</label>
 			<label>
 				Hertz: {$config.hertz}
@@ -88,6 +120,10 @@
 			</label>
 
 			{#if $config.mode === 'brown'}
+				<label>
+					Anzahl grosse Teilchen: {$config.brownBigCount}
+					<input type="range" min={1} max={MAX_BROWN_BIG_COUNT} step={1} value={$config.brownBigCount} onchange={(e) => set('brownBigCount', num(e), true)} />
+				</label>
 				<label>
 					Anzahl kleine Teilchen: {$config.brownSmallCount}
 					<input type="range" min={200} max={2500} step={100} value={$config.brownSmallCount} onchange={(e) => set('brownSmallCount', num(e), true)} />
@@ -112,6 +148,19 @@
 				<button class="action" onclick={onremovewall} disabled={!$latestState?.wallPresent}>
 					{$latestState?.wallPresent ? 'Trennwand entfernen' : 'Trennwand entfernt'}
 				</button>
+			{:else if $config.mode === 'osmosisLevel'}
+				<label>
+					Anzahl Wasserteilchen: {$config.levelWaterCount}
+					<input type="range" min={300} max={1000} step={50} value={$config.levelWaterCount} onchange={(e) => set('levelWaterCount', num(e), true)} />
+				</label>
+				<label>
+					Anzahl gelöste Teilchen: {$config.levelSoluteCount}
+					<input type="range" min={0} max={80} step={5} value={$config.levelSoluteCount} onchange={(e) => set('levelSoluteCount', num(e), true)} />
+				</label>
+				<label class="checkbox-label">
+					<input type="checkbox" checked={$config.hydrostatic} onchange={(e) => set('hydrostatic', (e.target as HTMLInputElement).checked)} />
+					Hydrostatischer Druck (Gewicht der Säule)
+				</label>
 			{:else}
 				<label>
 					Anzahl Wasserteilchen: {$config.waterCount}
@@ -138,10 +187,18 @@
 			<tbody>
 				<tr><td>Gemessene Temperatur</td><td>{measuredK} K ({measuredK - 273} °C)</td></tr>
 				{#if $latestState.mode === 'brown'}
-					<tr><td>Abstand vom Start</td><td>{$latestState.brownDistance.toFixed(0)} px</td></tr>
+					<tr>
+						<td>{$latestState.brownDistances.length > 1 ? 'Mittlerer Abstand vom Start' : 'Abstand vom Start'}</td>
+						<td>{meanBrownDistance.toFixed(0)} px</td>
+					</tr>
 				{:else if $latestState.mode === 'diffusion'}
 					<tr><td>Rot auf der linken Seite</td><td>{$latestState.diffAOnLeftPct.toFixed(0)} %</td></tr>
 					<tr><td>Blau auf der rechten Seite</td><td>{$latestState.diffBOnRightPct.toFixed(0)} %</td></tr>
+				{:else if $latestState.mode === 'osmosisLevel'}
+					<tr><td>Füllhöhe reines Wasser</td><td>{$latestState.levelLeft.toFixed(0)} px</td></tr>
+					<tr><td>Füllhöhe Lösung</td><td>{$latestState.levelRight.toFixed(0)} px</td></tr>
+					<tr><td>Höhenunterschied Δh</td><td>{($latestState.levelRight - $latestState.levelLeft).toFixed(0)} px</td></tr>
+					<tr><td>Wasserteilchen links / rechts</td><td>{$latestState.waterLeft} / {$latestState.waterRight}</td></tr>
 				{:else}
 					<tr><td>Wasserteilchen links</td><td>{$latestState.waterLeft}</td></tr>
 					<tr><td>Wasserteilchen rechts</td><td>{$latestState.waterRight}</td></tr>
@@ -171,6 +228,12 @@
 
 	.info .tip {
 		color: #9fd3a8;
+	}
+
+	.info .model {
+		color: #999;
+		font-size: 0.78rem;
+		font-style: italic;
 	}
 
 	details {

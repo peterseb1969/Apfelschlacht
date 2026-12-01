@@ -2,8 +2,9 @@
 	import { onMount } from 'svelte';
 	import { Chart, registerables, type ChartDataset } from 'chart.js';
 	import { chartData, config } from '../stores/motionStore';
-	import { SPECIES_COLORS } from '../render/MotionRenderer';
+	import { SPECIES_COLORS, BIG_COLORS } from '../render/MotionRenderer';
 	import type { MotionChartPoint } from '../engine/types';
+	import type { MotionConfig } from '../stores/motionStore';
 
 	Chart.register(...registerables);
 
@@ -22,9 +23,28 @@
 		yMax?: number;
 	}
 
-	function specFor(mode: string, membraneFixed: boolean): ChartSpec {
+	function specFor(c: MotionConfig): ChartSpec {
+		const { mode, membraneFixed } = c;
 		if (mode === 'brown') {
-			return { title: 'Abstand des grossen Teilchens vom Start (px)', series: [{ key: 'distance', label: 'Abstand', color: SPECIES_COLORS.big }], yMin: 0 };
+			const n = c.brownBigCount;
+			return {
+				title: n === 1 ? 'Abstand des grossen Teilchens vom Start (px)' : 'Abstand der grossen Teilchen vom Start (px)',
+				series: Array.from({ length: n }, (_, i) => ({
+					key: `distance${i}`,
+					label: n === 1 ? 'Abstand' : `Teilchen ${i + 1}`,
+					color: BIG_COLORS[i % BIG_COLORS.length]
+				})),
+				yMin: 0
+			};
+		}
+		if (mode === 'osmosisLevel') {
+			return {
+				title: 'Füllhöhe (px)',
+				series: [
+					{ key: 'levelLeft', label: 'reines Wasser', color: SPECIES_COLORS.water },
+					{ key: 'levelRight', label: 'Lösung', color: SPECIES_COLORS.solute }
+				]
+			};
 		}
 		if (mode === 'diffusion') {
 			return {
@@ -59,7 +79,7 @@
 	let canvas: HTMLCanvasElement;
 	let chart: Chart | null = null;
 	let currentKey = '';
-	let spec: ChartSpec = specFor('brown', false);
+	let spec: ChartSpec = { title: '', series: [] };
 
 	function build(newSpec: ChartSpec) {
 		chart?.destroy();
@@ -82,7 +102,7 @@
 				maintainAspectRatio: false,
 				plugins: {
 					title: { display: true, text: spec.title, color: '#ccc' },
-					legend: { labels: { color: '#ccc', boxWidth: 12 } }
+					legend: { labels: { color: '#ccc', boxWidth: 10, padding: 6, font: { size: 11 } } }
 				},
 				scales: {
 					x: { ticks: { color: '#888', maxTicksLimit: 8 }, grid: { color: '#333' }, title: { display: true, text: 'Zeit (s)', color: '#888' } },
@@ -104,10 +124,10 @@
 
 	onMount(() => {
 		const unsubConfig = config.subscribe((c) => {
-			const key = `${c.mode}|${c.mode === 'osmosis' && c.membraneFixed}`;
+			const key = `${c.mode}|${c.mode === 'osmosis' && c.membraneFixed}|${c.mode === 'brown' && c.brownBigCount}`;
 			if (key === currentKey) return;
 			currentKey = key;
-			build(specFor(c.mode, c.membraneFixed));
+			build(specFor(c));
 			update($chartData);
 		});
 		const unsubData = chartData.subscribe(update);
@@ -126,7 +146,7 @@
 <style>
 	.chart-box {
 		position: relative;
-		height: 220px;
+		height: 280px;
 		background: #1c1c1c;
 		border: 1px solid #444;
 		border-radius: 4px;

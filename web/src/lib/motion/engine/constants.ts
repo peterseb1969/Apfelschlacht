@@ -29,6 +29,8 @@ export const BROWN_SMALL_MASS = 1;
 export const BROWN_BIG_RADIUS = 24;
 export const BROWN_BIG_MASS = 6;
 export const DEFAULT_BROWN_SMALL_COUNT = 1500;
+export const DEFAULT_BROWN_BIG_COUNT = 1;
+export const MAX_BROWN_BIG_COUNT = 5;
 export const TRAIL_MAX_POINTS = 4000;
 
 // Diffusion
@@ -51,3 +53,23 @@ export const MEMBRANE_MARGIN = 120;
 
 /** Smoothing factor for the per-tick pressure estimate (exponential moving average). */
 export const PRESSURE_SMOOTHING = 0.002;
+
+// Osmosis with liquid levels: two containers whose lids are pistons.
+// The lid force holds the liquid at a constant density (volume ∝ particle count);
+// an optional term proportional to the lid height stands in for hydrostatic
+// pressure ρ·g·h, so the level difference settles where ρ·g·Δh = osmotic pressure.
+export const LEVEL_BOX_LEFT = 250;
+export const LEVEL_BOX_RIGHT = 950;
+export const LEVEL_WATER_RADIUS = 4;
+export const LEVEL_SOLUTE_RADIUS = 9;
+export const LEVEL_SOLUTE_MASS = 3;
+export const DEFAULT_LEVEL_WATER_COUNT = 700;
+export const DEFAULT_LEVEL_SOLUTE_COUNT = 30;
+/** Target liquid density (particles per px²) held by the lids. */
+export const LEVEL_DENSITY = 0.0025;
+/** Extra lid pressure per px of liquid height (the ρ·g term). */
+export const LEVEL_HYDROSTATIC = 5e-6;
+export const LID_MASS = 50;
+export const LID_DAMPING = 0.98;
+/** Lowest possible liquid height in px. */
+export const LID_MIN_HEIGHT = 20;

@@ -5,12 +5,17 @@ import {
 	DEFAULT_BROWN_SMALL_COUNT, TRAIL_MAX_POINTS,
 	DIFF_RADIUS, DIFF_MASS, DEFAULT_DIFF_COUNT,
 	WATER_RADIUS, WATER_MASS, SOLUTE_RADIUS, SOLUTE_MASS, DEFAULT_WATER_COUNT, DEFAULT_SOLUTE_COUNT,
-	MEMBRANE_MASS, MEMBRANE_DAMPING, DEFAULT_MEMBRANE_STIFFNESS, MEMBRANE_MARGIN, PRESSURE_SMOOTHING
+	MEMBRANE_MASS, MEMBRANE_DAMPING, DEFAULT_MEMBRANE_STIFFNESS, MEMBRANE_MARGIN, PRESSURE_SMOOTHING,
+	DEFAULT_BROWN_BIG_COUNT, MAX_BROWN_BIG_COUNT,
+	LEVEL_BOX_LEFT, LEVEL_BOX_RIGHT, LEVEL_WATER_RADIUS, LEVEL_SOLUTE_RADIUS, LEVEL_SOLUTE_MASS,
+	DEFAULT_LEVEL_WATER_COUNT, DEFAULT_LEVEL_SOLUTE_COUNT, LEVEL_DENSITY, LEVEL_HYDROSTATIC,
+	LID_MASS, LID_DAMPING, LID_MIN_HEIGHT
 } from './constants';
 import type { MotionMode, MotionParticle, MotionSettings, MotionSpecies, MotionState } from './types';
 
 /**
- * Particle motion simulation: Brownian motion, diffusion and osmosis.
+ * Particle motion simulation: Brownian motion, diffusion and osmosis
+ * (with a movable membrane, or with two containers whose liquid levels can change).
  *
  * Like the other simulations, particles move a fixed distance per tick, so
  * Hertz only changes the simulation speed, never the outcome.
@@ -28,12 +33,16 @@ export class MotionSimulation {
 
 	settings: MotionSettings = {
 		brownSmallCount: DEFAULT_BROWN_SMALL_COUNT,
+		brownBigCount: DEFAULT_BROWN_BIG_COUNT,
 		diffCountA: DEFAULT_DIFF_COUNT,
 		diffCountB: DEFAULT_DIFF_COUNT,
 		waterCount: DEFAULT_WATER_COUNT,
 		soluteCount: DEFAULT_SOLUTE_COUNT,
 		membraneStiffness: DEFAULT_MEMBRANE_STIFFNESS,
-		membraneFixed: false
+		membraneFixed: false,
+		levelWaterCount: DEFAULT_LEVEL_WATER_COUNT,
+		levelSoluteCount: DEFAULT_LEVEL_SOLUTE_COUNT,
+		hydrostatic: true
 	};
 
 	particles: MotionParticle[] = [];
@@ -46,9 +55,18 @@ export class MotionSimulation {
 	membraneX = SCREEN_WIDTH / 2;
 	private membraneV = 0;
 
-	/** Brownian motion: path of the big particle and its start position. */
-	trail: { x: number; y: number }[] = [];
-	private brownStart = { x: 0, y: 0 };
+	/** Brownian motion: the large particles (first in `particles`), their paths and starts. */
+	private bigCount = 0;
+	trails: { x: number; y: number }[][] = [];
+	private brownStarts: { x: number; y: number }[] = [];
+
+	/** Inner walls of the container(s). */
+	boxLeft = 0;
+	boxRight = SCREEN_WIDTH;
+
+	/** Osmosis with liquid levels: lid (piston) position y and velocity per side. */
+	lids = { left: { y: 0, v: 0 }, right: { y: 0, v: 0 } };
+	private levelStart = 0;
 
 	/** Smoothed wall pressure per side (impulse per tick per unit wall length). */
 	private pressure = { left: 0, right: 0 };
@@ -73,7 +91,11 @@ export class MotionSimulation {
 		this.particles = [];
 		this.nextId = 0;
 		this.simTime = 0;
-		this.trail = [];
+		this.bigCount = 0;
+		this.trails = [];
+		this.brownStarts = [];
+		this.boxLeft = 0;
+		this.boxRight = this.width;
 		this.wallPresent = true;
 		this.membraneX = this.width / 2;
 		this.membraneV = 0;
@@ -85,15 +107,27 @@ export class MotionSimulation {
 		const s = this.settings;
 
 		if (this.mode === 'brown') {
-			const big = this.spawn('big', W / 2, H / 2, BROWN_BIG_RADIUS, BROWN_BIG_MASS);
-			big.vx = 0;
-			big.vy = 0;
-			this.brownStart = { x: big.x, y: big.y };
-			this.trail.push({ x: big.x, y: big.y });
+			this.bigCount = Math.max(1, Math.min(MAX_BROWN_BIG_COUNT, Math.round(s.brownBigCount)));
+			if (this.bigCount === 1) {
+				this.spawn('big', W / 2, H / 2, BROWN_BIG_RADIUS, BROWN_BIG_MASS);
+			} else {
+				// Keep the large particles away from the walls so their paths stay visible.
+				for (let i = 0; i < this.bigCount; i++) {
+					this.fillOne('big', W * 0.2, W * 0.8, H * 0.2, H * 0.8, BROWN_BIG_RADIUS * 3, BROWN_BIG_RADIUS, BROWN_BIG_MASS);
+				}
+			}
+			for (const big of this.particles) {
+				big.vx = 0;
+				big.vy = 0;
+				this.brownStarts.push({ x: big.x, y: big.y });
+				this.trails.push([{ x: big.x, y: big.y }]);
+			}
 			this.fill('small', s.brownSmallCount, 0, W, BROWN_SMALL_RADIUS, BROWN_SMALL_MASS);
 		} else if (this.mode === 'diffusion') {
 			this.fill('A', s.diffCountA, 0, W / 2, DIFF_RADIUS, DIFF_MASS);
 			this.fill('B', s.diffCountB, W / 2, W, DIFF_RADIUS, DIFF_MASS);
+		} else if (this.mode === 'osmosisLevel') {
+			this.setupLevels();
 		} else {
 			// Same water density on both sides; dissolved particles only on the right.
 			const left = Math.round(s.waterCount / 2);
@@ -111,6 +145,11 @@ export class MotionSimulation {
 	/** x position of the divider that splits the box into left/right for statistics. */
 	get dividerX(): number {
 		return this.mode === 'osmosis' ? this.membraneX : this.width / 2;
+	}
+
+	/** Liquid height above the floor on each side (osmosisLevel). */
+	get levels(): { left: number; right: number } {
+		return { left: this.height - this.lids.left.y, right: this.height - this.lids.right.y };
 	}
 
 	get temperatureK(): number {
@@ -145,13 +184,19 @@ export class MotionSimulation {
 			this.particles.forEach((p, i) => this.keepOnSide(p, sideBefore[i], this.width / 2));
 		} else if (this.mode === 'osmosis') {
 			this.updateMembrane();
+		} else if (this.mode === 'osmosisLevel') {
+			this.updateLevelMembrane(sideBefore);
+			this.updateLids();
 		}
 
-		// 5. Trail of the big particle
+		// 5. Trails of the large particles
 		if (this.mode === 'brown') {
-			const big = this.particles[0];
-			this.trail.push({ x: big.x, y: big.y });
-			if (this.trail.length > TRAIL_MAX_POINTS) this.trail.shift();
+			for (let i = 0; i < this.bigCount; i++) {
+				const big = this.particles[i];
+				const trail = this.trails[i];
+				trail.push({ x: big.x, y: big.y });
+				if (trail.length > TRAIL_MAX_POINTS) trail.shift();
+			}
 		}
 	}
 
@@ -168,7 +213,7 @@ export class MotionSimulation {
 			else if (p.species === 'B') { bTotal++; if (!left) bRight++; }
 			else if (p.species === 'water') { if (left) waterLeft++; else waterRight++; }
 		}
-		const big = this.mode === 'brown' ? this.particles[0] : null;
+		const levels = this.levels;
 		return {
 			mode: this.mode,
 			running: this.running,
@@ -179,13 +224,20 @@ export class MotionSimulation {
 			temperatureK: this.temperatureK,
 			dividerX: this.mode === 'brown' || (this.mode === 'diffusion' && !this.wallPresent) ? null : divider,
 			wallPresent: this.wallPresent,
-			trail: this.trail,
-			brownDistance: big ? Math.hypot(big.x - this.brownStart.x, big.y - this.brownStart.y) : 0,
+			boxLeft: this.boxLeft,
+			boxRight: this.boxRight,
+			trails: this.trails,
+			brownDistances: this.brownStarts.map((s, i) =>
+				Math.hypot(this.particles[i].x - s.x, this.particles[i].y - s.y)
+			),
+			levelLeft: this.mode === 'osmosisLevel' ? levels.left : 0,
+			levelRight: this.mode === 'osmosisLevel' ? levels.right : 0,
+			levelStart: this.levelStart,
 			diffAOnLeftPct: aTotal ? (100 * aLeft) / aTotal : 0,
 			diffBOnRightPct: bTotal ? (100 * bRight) / bTotal : 0,
 			waterLeft,
 			waterRight,
-			rightVolumePct: (100 * (this.width - divider)) / this.width,
+			rightVolumePct: (100 * (this.boxRight - divider)) / (this.boxRight - this.boxLeft),
 			pressureLeft: this.pressure.left * 1000,
 			pressureRight: this.pressure.right * 1000
 		};
@@ -200,18 +252,27 @@ export class MotionSimulation {
 		return p;
 	}
 
-	/** Place `count` particles at random non-overlapping positions within [x0, x1]. */
-	private fill(species: MotionSpecies, count: number, x0: number, x1: number, r: number, m: number): void {
+	/** Place `count` particles at random non-overlapping positions within [x0, x1] × [y0, y1]. */
+	private fill(
+		species: MotionSpecies, count: number, x0: number, x1: number, r: number, m: number,
+		y0 = 0, y1 = this.height
+	): void {
+		for (let i = 0; i < count; i++) this.fillOne(species, x0, x1, y0, y1, r, r, m);
+	}
+
+	/** Place one particle at a random position keeping at least `clearance` from others. */
+	private fillOne(
+		species: MotionSpecies, x0: number, x1: number, y0: number, y1: number,
+		clearance: number, r: number, m: number
+	): void {
 		const margin = r + 1;
-		for (let i = 0; i < count; i++) {
-			let x = 0, y = 0;
-			for (let attempt = 0; attempt < 200; attempt++) {
-				x = x0 + margin + Math.random() * (x1 - x0 - 2 * margin);
-				y = margin + Math.random() * (this.height - 2 * margin);
-				if (!this.overlapsAny(x, y, r)) break;
-			}
-			this.spawn(species, x, y, r, m);
+		let x = 0, y = 0;
+		for (let attempt = 0; attempt < 200; attempt++) {
+			x = x0 + margin + Math.random() * (x1 - x0 - 2 * margin);
+			y = y0 + margin + Math.random() * (y1 - y0 - 2 * margin);
+			if (!this.overlapsAny(x, y, clearance)) break;
 		}
+		this.spawn(species, x, y, r, m);
 	}
 
 	private overlapsAny(x: number, y: number, r: number): boolean {
@@ -267,15 +328,16 @@ export class MotionSimulation {
 	}
 
 	private bounceOuterWalls(divider: number): void {
-		const W = this.width;
+		const L = this.boxLeft;
+		const W = this.boxRight;
 		const H = this.height;
 		let impulseLeft = 0;
 		let impulseRight = 0;
 		for (const p of this.particles) {
 			const r = p.r;
 			let impulse = 0;
-			if (p.x - r < 0) {
-				p.x = 2 * r - p.x;
+			if (p.x - r < L) {
+				p.x = 2 * (L + r) - p.x;
 				impulse += 2 * p.m * Math.abs(p.vx);
 				p.vx = Math.abs(p.vx);
 			} else if (p.x + r > W) {
@@ -298,7 +360,7 @@ export class MotionSimulation {
 			}
 		}
 		// Outer wall length belonging to each side: one vertical wall + top/bottom pieces.
-		const lenLeft = H + 2 * divider;
+		const lenLeft = H + 2 * (divider - L);
 		const lenRight = H + 2 * (W - divider);
 		// Running average at first, then an exponential moving average.
 		this.pressureSamples++;
@@ -358,6 +420,124 @@ export class MotionSimulation {
 					p.vx = ((m - M) * v1 + 2 * M * V) / (m + M);
 					this.membraneV = ((M - m) * V + 2 * m * v1) / (m + M);
 				}
+			}
+		}
+	}
+
+	// ---------------------------------------------------------------- osmosis with liquid levels
+
+	/** Lid pressure that holds the liquid at LEVEL_DENSITY (ideal 2D gas: P = n·kT), plus ρ·g·h. */
+	private lidPressure(height: number): number {
+		const kT = Math.max(1, this.targetTemperatureK) * KE_PER_KELVIN;
+		const hydro = this.settings.hydrostatic ? LEVEL_HYDROSTATIC * height : 0;
+		return LEVEL_DENSITY * kT + hydro;
+	}
+
+	/**
+	 * Height at which the given particles in a container of width `w` balance the lid.
+	 * Uses Henderson's equation of state for hard discs, P = n·kT·(1 + η²/8)/(1 − η)²,
+	 * because at this density the particles' own area raises the pressure by ~30 %
+	 * compared with an ideal gas.
+	 */
+	private equilibriumHeight(water: number, solute: number, w: number): number {
+		const kT = Math.max(1, this.targetTemperatureK) * KE_PER_KELVIN;
+		const n = water + solute;
+		const area = Math.PI * (water * LEVEL_WATER_RADIUS ** 2 + solute * LEVEL_SOLUTE_RADIUS ** 2);
+		const excess = (h: number) => {
+			const eta = Math.min(0.9, area / (w * h));
+			const fluid = ((n / (w * h)) * kT * (1 + (eta * eta) / 8)) / (1 - eta) ** 2;
+			return fluid - this.lidPressure(h);
+		};
+		// Fluid pressure falls and lid pressure rises with height: bisect for the crossing.
+		let lo = LID_MIN_HEIGHT;
+		let hi = this.height;
+		for (let i = 0; i < 60; i++) {
+			const mid = (lo + hi) / 2;
+			if (excess(mid) > 0) lo = mid;
+			else hi = mid;
+		}
+		return (lo + hi) / 2;
+	}
+
+	private setupLevels(): void {
+		const s = this.settings;
+		const H = this.height;
+		const mid = this.width / 2;
+		this.boxLeft = LEVEL_BOX_LEFT;
+		this.boxRight = LEVEL_BOX_RIGHT;
+		const wLeft = mid - this.boxLeft;
+		const wRight = this.boxRight - mid;
+
+		// Split the water so both containers start at the same height: the solution side
+		// gets fewer water particles because the dissolved ones take up room too.
+		const solute = Math.min(s.levelSoluteCount, s.levelWaterCount);
+		let waterLeft = Math.round(s.levelWaterCount / 2);
+		let best = Infinity;
+		for (let wl = Math.round(s.levelWaterCount / 2); wl <= s.levelWaterCount; wl++) {
+			const diff = Math.abs(
+				this.equilibriumHeight(wl, 0, wLeft) - this.equilibriumHeight(s.levelWaterCount - wl, solute, wRight)
+			);
+			if (diff < best) {
+				best = diff;
+				waterLeft = wl;
+			}
+		}
+		const waterRight = s.levelWaterCount - waterLeft;
+		const hLeft = Math.min(H - 10, this.equilibriumHeight(waterLeft, 0, wLeft));
+		const hRight = Math.min(H - 10, this.equilibriumHeight(waterRight, solute, wRight));
+		this.lids = { left: { y: H - hLeft, v: 0 }, right: { y: H - hRight, v: 0 } };
+		this.levelStart = (hLeft + hRight) / 2;
+
+		this.fill('solute', solute, mid, this.boxRight, LEVEL_SOLUTE_RADIUS, LEVEL_SOLUTE_MASS, H - hRight, H);
+		this.fill('water', waterLeft, this.boxLeft, mid, LEVEL_WATER_RADIUS, WATER_MASS, H - hLeft, H);
+		this.fill('water', waterRight, mid, this.boxRight, LEVEL_WATER_RADIUS, WATER_MASS, H - hRight, H);
+	}
+
+	/**
+	 * Membrane between the containers: dissolved particles always bounce off it.
+	 * Water passes, but only where the other container holds liquid (below its lid).
+	 */
+	private updateLevelMembrane(sideBefore: boolean[]): void {
+		const X = this.width / 2;
+		this.particles.forEach((p, i) => {
+			const wasLeft = sideBefore[i];
+			if (p.species === 'solute') {
+				this.keepOnSide(p, wasLeft, X);
+				return;
+			}
+			const nowLeft = p.x < X;
+			if (nowLeft === wasLeft) return;
+			const targetLid = nowLeft ? this.lids.left : this.lids.right;
+			if (p.y - p.r < targetLid.y) this.keepOnSide(p, wasLeft, X);
+		});
+	}
+
+	/** Move the lids (pistons) and let particles bounce off them. */
+	private updateLids(): void {
+		const H = this.height;
+		const mid = this.width / 2;
+		const widths = { left: mid - this.boxLeft, right: this.boxRight - mid };
+		for (const side of ['left', 'right'] as const) {
+			const lid = this.lids[side];
+			const force = this.lidPressure(H - lid.y) * widths[side];
+			lid.v = (lid.v + force / LID_MASS) * LID_DAMPING; // +y is downward
+			lid.y += lid.v;
+			const lowest = H - LID_MIN_HEIGHT;
+			if (lid.y > lowest) { lid.y = lowest; lid.v = Math.min(0, lid.v); }
+			if (lid.y < 0) { lid.y = 0; lid.v = Math.max(0, lid.v); }
+		}
+
+		const M = LID_MASS;
+		for (const p of this.particles) {
+			const lid = p.x < mid ? this.lids.left : this.lids.right;
+			if (p.y - p.r >= lid.y) continue;
+			p.y = lid.y + p.r;
+			if (p.vy - lid.v < 0) {
+				const m = p.m;
+				const v1 = p.vy;
+				const V = lid.v;
+				p.vy = ((m - M) * v1 + 2 * M * V) / (m + M);
+				lid.v = ((M - m) * V + 2 * m * v1) / (m + M);
 			}
 		}
 	}

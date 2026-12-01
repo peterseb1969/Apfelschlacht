@@ -216,17 +216,20 @@ Create and edit custom reactions via a full-featured modal editor:
 
 ### Teilchenbewegung (Particle Motion)
 
-Three experiments that make the particle model visible: Brownian motion, diffusion, and osmosis. Particles collide elastically; a thermostat holds the chosen temperature, shown in kelvin and °C.
+Four experiments that make the particle model visible: Brownian motion, diffusion, and two osmosis setups. Particles collide elastically; a thermostat holds the chosen temperature, shown in kelvin and °C.
 
 | Experiment | What you see |
 |------------|--------------|
-| Brownian motion | One large particle (e.g. a fat droplet in milk) among many small ones. Hide the small particles to get the microscope view (macroscopic observation); show them to see why it jitters (microscopic explanation). Its path is drawn as a trail. |
+| Brownian motion | One to five large particles (e.g. fat droplets in milk) among many small ones, each with its own colour and trail. Hide the small particles to get the microscope view (macroscopic observation); show them to see why it jitters (microscopic explanation). |
 | Diffusion | Red and blue particles separated by a wall. Remove the wall and they mix by themselves until each side holds half of each, a homogeneous mixture in dynamic equilibrium. Warmer = faster. |
-| Osmosis | Pure water on the left, a solution on the right, separated by a semi-permeable membrane that lets water through but not the larger dissolved particles. The membrane is held by a spring (the cell wall): dissolved particles push it toward the water side, the solution grows and water flows in. With the membrane fixed, water cannot flow in and an overpressure (osmotic pressure) appears on the solution side instead. |
+| Osmosis (movable membrane) | Pure water on the left, a solution on the right, separated by a semi-permeable membrane that lets water through but not the larger dissolved particles. The membrane is held by a spring (the cell wall): dissolved particles push it toward the water side, the solution grows and water flows in. With the membrane fixed, water cannot flow in and an overpressure (osmotic pressure) appears on the solution side instead. |
+| Osmosis (liquid levels) | Two containers separated by a semi-permeable membrane, starting at the same level. Water flows into the solution: its level rises, the pure-water level falls, until the weight of the taller column (hydrostatic pressure ρ·g·Δh) balances the osmotic pressure. More dissolved particles or a higher temperature give a larger Δh. Switch off the hydrostatic pressure and the inflow continues until the container is full. |
 
-**Controls:** experiment, Start / Pause, Reset, temperature (0–600 K; at 0 K all motion stops), Hertz (simulation speed), particle counts, show small particles / trail, remove wall, membrane spring force, fix membrane. Space toggles Start / Pause.
+**Osmosis model (liquid levels):** each liquid surface is a piston. A base pressure proportional to the set temperature keeps the liquid at constant density (volume ∝ particle count, like an incompressible liquid); an extra pressure proportional to the liquid height stands in for ρ·g·h. Water may cross the membrane only below the lower surface. Starting heights are computed with Henderson's equation of state for hard discs so both sides start level. The resulting Δh agrees with van 't Hoff's law (Π = c·k·T = ρ·g·Δh) to within about 15 %.
 
-**Chart:** distance of the large particle from its start (Brownian), share of each colour on its starting side (diffusion), water particles per side or wall pressure per side (osmosis).
+**Controls:** experiment, Start / Pause, Reset, temperature (0–600 K; at 0 K all motion stops), Hertz (simulation speed), particle counts, number of large particles, show small particles / trail, remove wall, membrane spring force, fix membrane, hydrostatic pressure on/off. Space toggles Start / Pause.
+
+**Chart:** distance of the large particle from its start (Brownian), share of each colour on its starting side (diffusion), water particles per side or wall pressure per side (osmosis), liquid level per side (osmosis with liquid levels).
 
 ---
 

@@ -1,4 +1,4 @@
-export type MotionMode = 'brown' | 'diffusion' | 'osmosis';
+export type MotionMode = 'brown' | 'diffusion' | 'osmosis' | 'osmosisLevel';
 
 export type MotionSpecies = 'small' | 'big' | 'A' | 'B' | 'water' | 'solute';
 
@@ -15,12 +15,17 @@ export interface MotionParticle {
 
 export interface MotionSettings {
 	brownSmallCount: number;
+	brownBigCount: number;
 	diffCountA: number;
 	diffCountB: number;
 	waterCount: number;
 	soluteCount: number;
 	membraneStiffness: number;
 	membraneFixed: boolean;
+	levelWaterCount: number;
+	levelSoluteCount: number;
+	/** Lids feel extra pressure proportional to the liquid height (ρ·g·h). */
+	hydrostatic: boolean;
 }
 
 export interface MotionState {
@@ -34,8 +39,18 @@ export interface MotionState {
 	/** x position of the dividing wall / membrane, or null if there is none */
 	dividerX: number | null;
 	wallPresent: boolean;
-	trail: { x: number; y: number }[];
-	brownDistance: number;
+	/** Inner walls of the containers (whole box except in osmosisLevel mode). */
+	boxLeft: number;
+	boxRight: number;
+	/** One path per large particle (Brownian motion). */
+	trails: { x: number; y: number }[][];
+	/** Distance of each large particle from its start. */
+	brownDistances: number[];
+	/** Liquid level per side in px above the floor (osmosisLevel). */
+	levelLeft: number;
+	levelRight: number;
+	/** Liquid height at the start (both sides start equal). */
+	levelStart: number;
 	diffAOnLeftPct: number;
 	diffBOnRightPct: number;
 	waterLeft: number;

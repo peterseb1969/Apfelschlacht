@@ -24,7 +24,7 @@ function kineticEnergy(sim: MotionSimulation): number {
 
 describe('MotionSimulation', () => {
 	it('keeps every particle inside the box', () => {
-		for (const mode of ['brown', 'diffusion', 'osmosis'] as const) {
+		for (const mode of ['brown', 'diffusion', 'osmosis', 'osmosisLevel'] as const) {
 			const sim = make(mode);
 			run(sim, 2000);
 			for (const p of sim.particles) {
@@ -56,8 +56,19 @@ describe('MotionSimulation', () => {
 	it('Brownian particle wanders away from its start', () => {
 		const sim = make('brown');
 		run(sim, 3000);
-		expect(sim.getState().brownDistance).toBeGreaterThan(10);
-		expect(sim.trail.length).toBeGreaterThan(1000);
+		expect(sim.getState().brownDistances[0]).toBeGreaterThan(10);
+		expect(sim.trails[0].length).toBeGreaterThan(1000);
+	});
+
+	it('supports several large particles, each with its own trail', () => {
+		const sim = make('brown', (s) => (s.settings.brownBigCount = 5));
+		expect(sim.particles.slice(0, 5).every((p) => p.species === 'big')).toBe(true);
+		expect(sim.particles.filter((p) => p.species === 'big')).toHaveLength(5);
+		run(sim, 1000);
+		const s = sim.getState();
+		expect(s.trails).toHaveLength(5);
+		expect(s.brownDistances).toHaveLength(5);
+		expect(s.brownDistances.every((d) => d > 0)).toBe(true);
 	});
 
 	it('diffusion wall blocks all particles until removed, then they mix', () => {
@@ -100,6 +111,67 @@ describe('MotionSimulation', () => {
 		const s = sim.getState();
 		expect(sim.membraneX).toBe(sim.width / 2);
 		expect(s.pressureRight).toBeGreaterThan(s.pressureLeft);
+	});
+
+	describe('osmosis with liquid levels', () => {
+		/** Average Δh (solution − pure water) over the second half of a run. */
+		function settle(configure: (s: MotionSimulation) => void, ticks = 16000) {
+			const sim = make('osmosisLevel', configure);
+			const start = sim.getState();
+			let sum = 0, n = 0, waterRight = 0, levelLeft = 0;
+			for (let t = 0; t < ticks; t++) {
+				sim.tick(1 / sim.hertz);
+				if (t % 100 === 0) {
+					for (const p of sim.particles) {
+						const lid = p.x < sim.width / 2 ? sim.lids.left : sim.lids.right;
+						expect(p.y - p.r).toBeGreaterThanOrEqual(lid.y - 1e-9);
+						if (p.species === 'solute') expect(p.x).toBeGreaterThanOrEqual(sim.width / 2);
+					}
+				}
+				if (t > ticks / 2) {
+					const l = sim.levels;
+					sum += l.right - l.left;
+					levelLeft += l.left;
+					waterRight += sim.particles.filter((p) => p.species === 'water' && p.x >= sim.width / 2).length;
+					n++;
+				}
+			}
+			return { sim, start, dh: sum / n, waterRight: waterRight / n, levelLeft: levelLeft / n };
+		}
+
+		it('starts with equal levels', () => {
+			const sim = make('osmosisLevel');
+			const s = sim.getState();
+			expect(Math.abs(s.levelLeft - s.levelRight)).toBeLessThan(1);
+		});
+
+		it('the solution level rises above pure water and settles (van \'t Hoff order of magnitude)', () => {
+			const { sim, start, dh, waterRight, levelLeft } = settle(() => {});
+			expect(dh).toBeGreaterThan(50);
+			expect(dh).toBeLessThan(200);
+			const s = sim.getState();
+			// water flowed into the solution; the pure-water level fell below the start
+			expect(waterRight).toBeGreaterThan(start.waterRight + 30);
+			expect(s.waterLeft + s.waterRight).toBe(sim.settings.levelWaterCount);
+			expect(levelLeft).toBeLessThan(start.levelStart - 30);
+		});
+
+		it('more dissolved particles give a larger level difference', () => {
+			const few = settle((s) => (s.settings.levelSoluteCount = 15)).dh;
+			const many = settle((s) => (s.settings.levelSoluteCount = 60)).dh;
+			expect(many).toBeGreaterThan(few + 40);
+		});
+
+		it('without hydrostatic pressure the inflow does not stop', () => {
+			const withHead = settle(() => {}).dh;
+			const without = settle((s) => (s.settings.hydrostatic = false)).dh;
+			expect(without).toBeGreaterThan(withHead * 2);
+		});
+
+		it('without dissolved particles both levels stay about equal', () => {
+			const { dh } = settle((s) => (s.settings.levelSoluteCount = 0));
+			expect(Math.abs(dh)).toBeLessThan(40);
+		});
 	});
 
 	it('evolves identically per tick regardless of Hertz', () => {

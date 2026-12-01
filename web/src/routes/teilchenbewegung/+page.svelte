@@ -13,12 +13,16 @@
 		const cfg = get(config);
 		sim.settings = {
 			brownSmallCount: cfg.brownSmallCount,
+			brownBigCount: cfg.brownBigCount,
 			diffCountA: cfg.diffCountA,
 			diffCountB: cfg.diffCountB,
 			waterCount: cfg.waterCount,
 			soluteCount: cfg.soluteCount,
 			membraneStiffness: cfg.membraneStiffness,
-			membraneFixed: cfg.membraneFixed
+			membraneFixed: cfg.membraneFixed,
+			levelWaterCount: cfg.levelWaterCount,
+			levelSoluteCount: cfg.levelSoluteCount,
+			hydrostatic: cfg.hydrostatic
 		};
 		sim.setTargetTemperature(cfg.temperatureK);
 		sim.setMode(cfg.mode);

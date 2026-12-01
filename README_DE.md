@@ -216,17 +216,20 @@ Erstelle und bearbeite eigene Reaktionen ueber einen umfangreichen Modal-Editor:
 
 ### Teilchenbewegung
 
-Drei Versuche, die das Teilchenmodell sichtbar machen: Brownsche Bewegung, Diffusion und Osmose. Die Teilchen stossen elastisch zusammen; ein Thermostat haelt die gewaehlte Temperatur (Anzeige in Kelvin und °C).
+Vier Versuche, die das Teilchenmodell sichtbar machen: Brownsche Bewegung, Diffusion und zwei Osmose-Versuche. Die Teilchen stossen elastisch zusammen; ein Thermostat haelt die gewaehlte Temperatur (Anzeige in Kelvin und °C).
 
 | Versuch | Was man sieht |
 |---------|---------------|
-| Brownsche Bewegung | Ein grosses Teilchen (z. B. ein Fetttroepfchen in Milch) zwischen vielen kleinen. Kleine Teilchen ausblenden = Blick durchs Mikroskop (makroskopische Beobachtung); einblenden = Erklaerung, warum es zittert (mikroskopisch). Der Weg wird als Spur gezeichnet. |
+| Brownsche Bewegung | Ein bis fuenf grosse Teilchen (z. B. Fetttroepfchen in Milch) zwischen vielen kleinen, jedes mit eigener Farbe und Spur. Kleine Teilchen ausblenden = Blick durchs Mikroskop (makroskopische Beobachtung); einblenden = Erklaerung, warum es zittert (mikroskopisch). |
 | Diffusion | Rote und blaue Teilchen, durch eine Wand getrennt. Nach dem Entfernen der Wand vermischen sie sich von selbst, bis jede Seite die Haelfte von beiden enthaelt: ein homogenes Gemisch im dynamischen Gleichgewicht. Waermer = schneller. |
-| Osmose | Links reines Wasser, rechts eine Loesung, getrennt durch eine halbdurchlaessige Membran: Wasser passt durch, die groesseren geloesten Teilchen nicht. Die Membran haengt an einer Feder (Zellwand): die geloesten Teilchen druecken sie zur Wasserseite, die Loesung waechst und Wasser stroemt hinein. Bei fixierter Membran kann kein Wasser nachstroemen; stattdessen entsteht auf der Loesungsseite ein Ueberdruck (osmotischer Druck). |
+| Osmose (bewegliche Membran) | Links reines Wasser, rechts eine Loesung, getrennt durch eine halbdurchlaessige Membran: Wasser passt durch, die groesseren geloesten Teilchen nicht. Die Membran haengt an einer Feder (Zellwand): die geloesten Teilchen druecken sie zur Wasserseite, die Loesung waechst und Wasser stroemt hinein. Bei fixierter Membran kann kein Wasser nachstroemen; stattdessen entsteht auf der Loesungsseite ein Ueberdruck (osmotischer Druck). |
+| Osmose (Fluessigkeitsspiegel) | Zwei Behaelter, getrennt durch eine halbdurchlaessige Membran, beide zu Beginn gleich hoch gefuellt. Wasser stroemt in die Loesung: ihr Spiegel steigt, der Spiegel des reinen Wassers sinkt, bis das Gewicht der hoeheren Saeule (hydrostatischer Druck ρ·g·Δh) den osmotischen Druck ausgleicht. Mehr geloeste Teilchen oder hoehere Temperatur ergeben ein groesseres Δh. Ohne hydrostatischen Druck hoert das Einstroemen nicht auf, bis der Behaelter voll ist. |
 
-**Steuerung:** Versuch, Start / Pause, Reset, Temperatur (0–600 K; bei 0 K steht alles still), Hertz (Simulationsgeschwindigkeit), Teilchenzahlen, kleine Teilchen / Spur zeigen, Trennwand entfernen, Federkraft der Membran, Membran fixieren. Leertaste = Start / Pause.
+**Osmose-Modell (Fluessigkeitsspiegel):** Jede Oberflaeche ist ein Kolben. Ein Grunddruck proportional zur eingestellten Temperatur haelt die Dichte konstant (Volumen ∝ Teilchenzahl, wie bei einer inkompressiblen Fluessigkeit); ein Zusatzdruck proportional zur Fuellhoehe steht fuer ρ·g·h. Wasser passiert die Membran nur unterhalb der tieferen Oberflaeche. Die Starthoehen werden mit Hendersons Zustandsgleichung fuer harte Scheiben berechnet, damit beide Seiten gleich hoch beginnen. Das resultierende Δh stimmt auf etwa 15 % mit dem Gesetz von van 't Hoff ueberein (Π = c·k·T = ρ·g·Δh).
 
-**Diagramm:** Abstand des grossen Teilchens vom Start (Brownsche Bewegung), Anteil jeder Farbe auf ihrer Startseite (Diffusion), Wasserteilchen pro Seite bzw. Druck pro Seite (Osmose).
+**Steuerung:** Versuch, Start / Pause, Reset, Temperatur (0–600 K; bei 0 K steht alles still), Hertz (Simulationsgeschwindigkeit), Teilchenzahlen, Anzahl grosse Teilchen, kleine Teilchen / Spur zeigen, Trennwand entfernen, Federkraft der Membran, Membran fixieren, hydrostatischer Druck an/aus. Leertaste = Start / Pause.
+
+**Diagramm:** Abstand des grossen Teilchens vom Start (Brownsche Bewegung), Anteil jeder Farbe auf ihrer Startseite (Diffusion), Wasserteilchen pro Seite bzw. Druck pro Seite (Osmose), Fuellhoehe pro Seite (Osmose mit Fluessigkeitsspiegel).
 
 ---
 

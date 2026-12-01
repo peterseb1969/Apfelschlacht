@@ -2,7 +2,8 @@ import { writable } from 'svelte/store';
 import type { MotionChartPoint, MotionMode, MotionState } from '../engine/types';
 import {
 	DEFAULT_HERTZ, DEFAULT_TEMPERATURE_K, DEFAULT_BROWN_SMALL_COUNT, DEFAULT_DIFF_COUNT,
-	DEFAULT_WATER_COUNT, DEFAULT_SOLUTE_COUNT, DEFAULT_MEMBRANE_STIFFNESS
+	DEFAULT_WATER_COUNT, DEFAULT_SOLUTE_COUNT, DEFAULT_MEMBRANE_STIFFNESS,
+	DEFAULT_BROWN_BIG_COUNT, DEFAULT_LEVEL_WATER_COUNT, DEFAULT_LEVEL_SOLUTE_COUNT
 } from '../engine/constants';
 
 export interface MotionConfig {
@@ -11,6 +12,7 @@ export interface MotionConfig {
 	temperatureK: number;
 	// Brownian motion
 	brownSmallCount: number;
+	brownBigCount: number;
 	showSmall: boolean;
 	showTrail: boolean;
 	// Diffusion
@@ -21,6 +23,10 @@ export interface MotionConfig {
 	soluteCount: number;
 	membraneStiffness: number;
 	membraneFixed: boolean;
+	// Osmosis with liquid levels
+	levelWaterCount: number;
+	levelSoluteCount: number;
+	hydrostatic: boolean;
 }
 
 export const running = writable(false);
@@ -30,6 +36,7 @@ export const config = writable<MotionConfig>({
 	hertz: DEFAULT_HERTZ,
 	temperatureK: DEFAULT_TEMPERATURE_K,
 	brownSmallCount: DEFAULT_BROWN_SMALL_COUNT,
+	brownBigCount: DEFAULT_BROWN_BIG_COUNT,
 	showSmall: true,
 	showTrail: true,
 	diffCountA: DEFAULT_DIFF_COUNT,
@@ -37,7 +44,10 @@ export const config = writable<MotionConfig>({
 	waterCount: DEFAULT_WATER_COUNT,
 	soluteCount: DEFAULT_SOLUTE_COUNT,
 	membraneStiffness: DEFAULT_MEMBRANE_STIFFNESS,
-	membraneFixed: false
+	membraneFixed: false,
+	levelWaterCount: DEFAULT_LEVEL_WATER_COUNT,
+	levelSoluteCount: DEFAULT_LEVEL_SOLUTE_COUNT,
+	hydrostatic: true
 });
 
 export const chartData = writable<MotionChartPoint[]>([]);

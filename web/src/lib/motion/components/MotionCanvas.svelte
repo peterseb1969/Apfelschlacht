@@ -18,7 +18,7 @@
 	function chartValues(state: MotionState): Record<string, number> {
 		switch (state.mode) {
 			case 'brown':
-				return { distance: state.brownDistance };
+				return Object.fromEntries(state.brownDistances.map((d, i) => [`distance${i}`, d]));
 			case 'diffusion':
 				return { aLeft: state.diffAOnLeftPct, bRight: state.diffBOnRightPct };
 			case 'osmosis':
@@ -28,6 +28,8 @@
 					pressureLeft: state.pressureLeft,
 					pressureRight: state.pressureRight
 				};
+			case 'osmosisLevel':
+				return { levelLeft: state.levelLeft, levelRight: state.levelRight };
 		}
 	}
 
@@ -44,6 +46,7 @@
 			simulation.setTargetTemperature($config.temperatureK);
 			simulation.settings.membraneStiffness = $config.membraneStiffness;
 			simulation.settings.membraneFixed = $config.membraneFixed;
+			simulation.settings.hydrostatic = $config.hydrostatic;
 			renderOptions = { showSmall: $config.showSmall, showTrail: $config.showTrail };
 		});
 
