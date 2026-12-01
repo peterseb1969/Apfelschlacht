@@ -320,19 +320,15 @@
 </script>
 
 <div class="charts">
-	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="chart-box" onclick={() => openModal(0)} onkeydown={(e) => e.key === 'Enter' && openModal(0)} role="button" tabindex="0" title="Zum Vergrößern klicken">
 		<canvas bind:this={appleCanvas}></canvas>
 	</div>
-	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="chart-box" onclick={() => openModal(1)} onkeydown={(e) => e.key === 'Enter' && openModal(1)} role="button" tabindex="0" title="Zum Vergrößern klicken">
 		<canvas bind:this={flyingCanvas}></canvas>
 	</div>
-	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="chart-box" class:hidden={$config.algorithm === Algorithm.SpontaneousCombustion} onclick={() => openModal(2)} onkeydown={(e) => e.key === 'Enter' && openModal(2)} role="button" tabindex="0" title="Zum Vergrößern klicken">
 		<canvas bind:this={distCanvas}></canvas>
 	</div>
-	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="chart-box" onclick={() => openModal(3)} onkeydown={(e) => e.key === 'Enter' && openModal(3)} role="button" tabindex="0" title="Zum Vergrößern klicken">
 		<canvas bind:this={ratioCanvas}></canvas>
 	</div>

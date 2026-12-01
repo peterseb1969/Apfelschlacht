@@ -3,7 +3,6 @@
 	import { get } from 'svelte/store';
 	import { Chart, registerables } from 'chart.js';
 	import { chartData, maWindow, latestState, config } from '../stores/particleStore';
-	import type { ParticleChartPoint } from '../engine/types';
 
 	Chart.register(...registerables);
 
@@ -316,7 +315,6 @@
 </script>
 
 <div class="charts">
-	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="chart-box" onclick={() => openModal()} onkeydown={(e) => e.key === 'Enter' && openModal()} role="button" tabindex="0" title="Zum Vergrößern klicken">
 		<canvas bind:this={countCanvas}></canvas>
 	</div>

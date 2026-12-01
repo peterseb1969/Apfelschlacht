@@ -3,7 +3,7 @@
 	import { get } from 'svelte/store';
 	import { Chart, registerables } from 'chart.js';
 	import { chartData, maWindow, activeReaction } from '../stores/chemistryStore';
-	import type { ReactionDefinition, ChemistryChartPoint } from '../engine/types';
+	import type { ReactionDefinition } from '../engine/types';
 
 	Chart.register(...registerables);
 
@@ -300,7 +300,6 @@
 </script>
 
 <div class="charts">
-	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="chart-box" onclick={() => openModal()} onkeydown={(e) => e.key === 'Enter' && openModal()} role="button" tabindex="0" title="Zum Vergr\u00F6\u00DFern klicken">
 		<canvas bind:this={countCanvas}></canvas>
 	</div>

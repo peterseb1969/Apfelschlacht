@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { isTypingInField } from '$lib/utils/keyboard';
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount } from 'svelte';
 	import { base } from '$app/paths';
 	import { Simulation } from '$lib/engine/Simulation';
 	import { Algorithm } from '$lib/engine/constants';

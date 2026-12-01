@@ -287,11 +287,11 @@
 
 <div class="panel">
 	<div class="buttons">
-		<button class="primary" onclick={injectAll}>{'\u25B6'} Alle injizieren</button>
+		<button class="primary" onclick={injectAll}>▶ Alle injizieren</button>
 		{#if $running}
-			<button onclick={pause}>{'\u23F8'} Pause</button>
+			<button onclick={pause}>⏸ Pause</button>
 		{/if}
-		<button onclick={reset}>{'\u27F3'} Reset</button>
+		<button onclick={reset}>⟳ Reset</button>
 	</div>
 
 	<details open>
@@ -307,7 +307,7 @@
 						</optgroup>
 					{/each}
 				</select>
-				<button class="icon-btn" onclick={openEditCurrent} title="Bearbeiten">{'\u270E'}</button>
+				<button class="icon-btn" onclick={openEditCurrent} title="Bearbeiten">✎</button>
 				{#if !isBuiltIn($selectedReactionId)}
 					<button class="icon-btn delete" onclick={handleDelete} title="Löschen">{'\u{1F5D1}'}</button>
 				{/if}
@@ -346,7 +346,7 @@
 						<input class="count-input" type="number" min={0} max={500}
 							value={injectCounts[species.symbol] ?? 0}
 							onchange={(e) => setInjectCount(species.symbol, e)} />
-						<button class="inject-btn" onclick={() => injectOne(species.symbol)}>{'\u25B6'}</button>
+						<button class="inject-btn" onclick={() => injectOne(species.symbol)}>▶</button>
 					</div>
 				{/each}
 			{/if}
