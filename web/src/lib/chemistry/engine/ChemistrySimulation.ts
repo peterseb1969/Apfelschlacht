@@ -276,10 +276,11 @@ export class ChemistrySimulation {
 		if (!this.running || !this.reactionEngine) return;
 		this.simTime += dt;
 		// Particles move a fixed distance per tick, so collision (formation) rates are
-		// per tick. Decay must also be per tick, otherwise changing Hertz shifts the
-		// equilibrium. Rates are defined per second at DEFAULT_HERTZ.
+		// per tick. Decay, temperature sampling and the thermostat must also be per
+		// tick, otherwise changing Hertz shifts the equilibrium. Rates are defined
+		// per second at DEFAULT_HERTZ.
 		const rateDt = dt * this.hertz / DEFAULT_HERTZ;
-		this.timeSinceRecord += dt;
+		this.timeSinceRecord += rateDt;
 
 		// 0. Process injectors
 		for (const inj of this.injectors) {
@@ -393,7 +394,9 @@ export class ChemistrySimulation {
 						handled.add(a.id);
 						handled.add(b.id);
 					} else {
-						this.elasticCollision(a, b);
+						// Already-separating pairs are skipped so particle i can
+						// still collide with another overlapping neighbour this tick.
+						if (!this.elasticCollision(a, b)) continue;
 						handled.add(a.id);
 						handled.add(b.id);
 					}
@@ -707,11 +710,12 @@ export class ChemistrySimulation {
 		}
 	}
 
-	private elasticCollision(a: ChemistryParticle, b: ChemistryParticle): void {
+	/** Resolves a collision; returns false if the pair needed no response. */
+	private elasticCollision(a: ChemistryParticle, b: ChemistryParticle): boolean {
 		const dx = a.x - b.x;
 		const dy = a.y - b.y;
 		const dist = Math.sqrt(dx * dx + dy * dy);
-		if (dist === 0) return;
+		if (dist === 0) return false;
 
 		const nx = dx / dist;
 		const ny = dy / dist;
@@ -719,9 +723,9 @@ export class ChemistrySimulation {
 		const dvy = a.vy - b.vy;
 		const velAlongNormal = dvx * nx + dvy * ny;
 
-		if (velAlongNormal > 0) return;
+		if (velAlongNormal > 0) return false;
 
-		if (a.pinned && b.pinned) return; // two pinned particles don't interact
+		if (a.pinned && b.pinned) return false; // two pinned particles don't interact
 
 		if (a.pinned || b.pinned) {
 			const gas = a.pinned ? b : a;
@@ -752,7 +756,7 @@ export class ChemistrySimulation {
 					gas.vx *= 0.45;
 					gas.vy *= 0.45;
 				}
-				return;
+				return true;
 			}
 
 			// Gas particle bounces off pinned — elastic
@@ -768,7 +772,7 @@ export class ChemistrySimulation {
 				gas.x += sepNx * overlap;
 				gas.y += sepNy * overlap;
 			}
-			return;
+			return true;
 		}
 
 		const impulse = (2 * velAlongNormal) / (a.mass + b.mass);
@@ -785,6 +789,7 @@ export class ChemistrySimulation {
 			b.x -= nx * overlap * (a.mass / totalMass);
 			b.y -= ny * overlap * (a.mass / totalMass);
 		}
+		return true;
 	}
 
 	/** Wall tangent direction at a position — used to separate co-located pinned products */
