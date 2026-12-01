@@ -26,6 +26,10 @@ export interface MotionConfig {
 	membraneFixed: boolean;
 	// Osmosis with liquid levels
 	levelSoluteCount: number;
+	// Both osmosis experiments: colour water by the side it started on
+	colorByOrigin: boolean;
+	originColorLeft: string;
+	originColorRight: string;
 }
 
 export const running = writable(false);
@@ -45,7 +49,10 @@ export const config = writable<MotionConfig>({
 	soluteCount: DEFAULT_SOLUTE_COUNT,
 	membraneStiffness: DEFAULT_MEMBRANE_STIFFNESS,
 	membraneFixed: false,
-	levelSoluteCount: DEFAULT_LEVEL_SOLUTE_COUNT
+	levelSoluteCount: DEFAULT_LEVEL_SOLUTE_COUNT,
+	colorByOrigin: false,
+	originColorLeft: '#3498db',
+	originColorRight: '#76d7c4'
 });
 
 export const chartData = writable<MotionChartPoint[]>([]);

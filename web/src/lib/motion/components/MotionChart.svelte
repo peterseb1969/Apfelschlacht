@@ -45,6 +45,17 @@
 				yMin: 0
 			};
 		}
+		if (variant === 3) {
+			return {
+				title: 'Durchmischung: Wasser von der anderen Seite (%)',
+				series: [
+					{ key: 'foreignLeft', label: 'links, von rechts', color: c.originColorRight },
+					{ key: 'foreignRight', label: 'rechts, von links', color: c.originColorLeft }
+				],
+				yMin: 0,
+				yMax: 60
+			};
+		}
 		if (mode === 'osmosisLevel' && variant === 1) {
 			return {
 				title: 'Druck: Überdruck der Lösung und Gegendruck der Säule',
@@ -166,7 +177,7 @@
 
 	onMount(() => {
 		const unsubConfig = config.subscribe((c) => {
-			const key = `${c.mode}|${c.mode === 'osmosis' && c.membraneFixed}|${c.mode === 'brown' && c.brownBigCount}`;
+			const key = `${c.mode}|${c.mode === 'osmosis' && c.membraneFixed}|${c.mode === 'brown' && c.brownBigCount}|${variant === 3 && c.originColorLeft + c.originColorRight}`;
 			if (key === currentKey) return;
 			currentKey = key;
 			build(specFor(c, variant));

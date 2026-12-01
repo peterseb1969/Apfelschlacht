@@ -272,11 +272,15 @@ export class MotionSimulation {
 	getState(): MotionState {
 		const divider = this.dividerX;
 		let aLeft = 0, aTotal = 0, bRight = 0, bTotal = 0, waterLeft = 0, waterRight = 0;
+		let foreignLeft = 0, foreignRight = 0;
 		for (const p of this.particles) {
 			const left = p.x < divider;
 			if (p.species === 'A') { aTotal++; if (left) aLeft++; }
 			else if (p.species === 'B') { bTotal++; if (!left) bRight++; }
-			else if (p.species === 'water') { if (left) waterLeft++; else waterRight++; }
+			else if (p.species === 'water') {
+				if (left) { waterLeft++; if (p.origin === 'right') foreignLeft++; }
+				else { waterRight++; if (p.origin === 'left') foreignRight++; }
+			}
 		}
 		const level = this.mode === 'osmosisLevel';
 		return {
@@ -306,6 +310,8 @@ export class MotionSimulation {
 			rateLeftToRight: this.rates.leftToRight,
 			rateRightToLeft: this.rates.rightToLeft,
 			netTransfer: level && this.membraneOpen ? waterRight - this.waterRightAtOpening : 0,
+			foreignWaterLeftPct: waterLeft ? (100 * foreignLeft) / waterLeft : 0,
+			foreignWaterRightPct: waterRight ? (100 * foreignRight) / waterRight : 0,
 			diffAOnLeftPct: aTotal ? (100 * aLeft) / aTotal : 0,
 			diffBOnRightPct: bTotal ? (100 * bRight) / bTotal : 0,
 			waterLeft,
@@ -321,6 +327,7 @@ export class MotionSimulation {
 	private spawn(species: MotionSpecies, x: number, y: number, r: number, m: number): MotionParticle {
 		const [vx, vy] = this.thermalVelocity(m);
 		const p: MotionParticle = { id: this.nextId++, species, x, y, vx, vy, r, m };
+		if (species === 'water') p.origin = x < this.width / 2 ? 'left' : 'right';
 		this.particles.push(p);
 		return p;
 	}

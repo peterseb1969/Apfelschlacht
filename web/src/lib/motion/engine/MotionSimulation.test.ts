@@ -125,6 +125,22 @@ describe('MotionSimulation', () => {
 		expect(s.waterRight).toBeGreaterThan(s.waterLeft);
 	});
 
+	it('water remembers its starting side, so mixing across the membrane can be followed', () => {
+		const sim = make('osmosis');
+		const mid = sim.width / 2;
+		for (const p of sim.particles) {
+			if (p.species === 'water') expect(p.origin).toBe(p.x < mid ? 'left' : 'right');
+			else expect(p.origin).toBeUndefined();
+		}
+		let s = sim.getState();
+		expect(s.foreignWaterLeftPct).toBe(0);
+		expect(s.foreignWaterRightPct).toBe(0);
+		run(sim, 3000);
+		s = sim.getState();
+		expect(s.foreignWaterLeftPct).toBeGreaterThan(5);
+		expect(s.foreignWaterRightPct).toBeGreaterThan(5);
+	});
+
 	it('osmosis with a fixed membrane builds up higher pressure on the solution side', () => {
 		const sim = make('osmosis', (s) => (s.settings.membraneFixed = true));
 		run(sim, 6000);

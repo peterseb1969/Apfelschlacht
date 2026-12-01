@@ -26,7 +26,9 @@
 					waterLeft: state.waterLeft,
 					waterRight: state.waterRight,
 					pressureLeft: state.pressureLeft,
-					pressureRight: state.pressureRight
+					pressureRight: state.pressureRight,
+					foreignLeft: state.foreignWaterLeftPct,
+					foreignRight: state.foreignWaterRightPct
 				};
 			case 'osmosisLevel':
 				return {
@@ -36,7 +38,9 @@
 					counterPressure: state.counterPressure,
 					rateLeftToRight: state.rateLeftToRight,
 					rateRightToLeft: state.rateRightToLeft,
-					netTransfer: state.netTransfer
+					netTransfer: state.netTransfer,
+					foreignLeft: state.foreignWaterLeftPct,
+					foreignRight: state.foreignWaterRightPct
 				};
 		}
 	}
@@ -58,7 +62,13 @@
 				simulation.settings.trailLength = $config.trailLength;
 				simulation.limitTrails();
 			}
-			renderOptions = { showSmall: $config.showSmall, showTrail: $config.showTrail };
+			renderOptions = {
+				showSmall: $config.showSmall,
+				showTrail: $config.showTrail,
+				colorByOrigin: $config.colorByOrigin,
+				originColorLeft: $config.originColorLeft,
+				originColorRight: $config.originColorRight
+			};
 		});
 
 		const unsubRunning = running.subscribe(($running) => {

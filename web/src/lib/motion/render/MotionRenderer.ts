@@ -15,6 +15,10 @@ export const BIG_COLORS = ['#f4d03f', '#2ecc71', '#e056fd', '#e67e22', '#00bcd4'
 export interface RenderOptions {
 	showSmall: boolean;
 	showTrail: boolean;
+	/** Colour water by the side it started on. */
+	colorByOrigin?: boolean;
+	originColorLeft?: string;
+	originColorRight?: string;
 }
 
 export class MotionRenderer {
@@ -50,6 +54,9 @@ export class MotionRenderer {
 				ctx.lineWidth = 2;
 				ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
 				ctx.stroke();
+			} else if (options.colorByOrigin && p.origin) {
+				ctx.fillStyle = (p.origin === 'left' ? options.originColorLeft : options.originColorRight) ?? SPECIES_COLORS.water;
+				ctx.fill();
 			} else {
 				ctx.fillStyle = SPECIES_COLORS[p.species];
 				ctx.fill();

@@ -11,6 +11,8 @@ export interface MotionParticle {
 	vy: number;
 	r: number;
 	m: number;
+	/** Water only: the side it started on, so mixing can be followed. */
+	origin?: 'left' | 'right';
 }
 
 export interface MotionSettings {
@@ -63,6 +65,9 @@ export interface MotionState {
 	rateRightToLeft: number;
 	/** Net water particles moved into the solution since the membrane was inserted. */
 	netTransfer: number;
+	/** Share (%) of the water on each side that started on the other side. */
+	foreignWaterLeftPct: number;
+	foreignWaterRightPct: number;
 	diffAOnLeftPct: number;
 	diffBOnRightPct: number;
 	waterLeft: number;

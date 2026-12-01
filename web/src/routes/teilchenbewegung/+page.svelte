@@ -53,6 +53,9 @@
 			<MotionChart variant={1} />
 			<MotionChart variant={2} />
 		{/if}
+		{#if $config.colorByOrigin && ($config.mode === 'osmosis' || $config.mode === 'osmosisLevel')}
+			<MotionChart variant={3} />
+		{/if}
 	</aside>
 </div>
 

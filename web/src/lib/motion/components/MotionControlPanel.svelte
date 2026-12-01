@@ -47,6 +47,32 @@
 	let measuredK = $derived($latestState ? Math.round($latestState.temperatureK) : 0);
 </script>
 
+{#snippet originControls()}
+	<label class="checkbox-label">
+		<input type="checkbox" checked={$config.colorByOrigin} onchange={(e) => set('colorByOrigin', (e.target as HTMLInputElement).checked)} />
+		Wasser nach Herkunft färben
+	</label>
+	{#if $config.colorByOrigin}
+		<div class="color-row">
+			<label class="color-label">
+				<input type="color" value={$config.originColorLeft} oninput={(e) => set('originColorLeft', (e.target as HTMLInputElement).value)} />
+				von links
+			</label>
+			<label class="color-label">
+				<input type="color" value={$config.originColorRight} oninput={(e) => set('originColorRight', (e.target as HTMLInputElement).value)} />
+				von rechts
+			</label>
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet originStats()}
+	{#if $config.colorByOrigin && $latestState}
+		<tr><td>Links: Wasser von rechts</td><td>{$latestState.foreignWaterLeftPct.toFixed(1)} %</td></tr>
+		<tr><td>Rechts: Wasser von links</td><td>{$latestState.foreignWaterRightPct.toFixed(1)} %</td></tr>
+	{/if}
+{/snippet}
+
 <div class="panel">
 	<div class="buttons">
 		<button class="primary" onclick={() => running.update((r) => !r)}>
@@ -173,6 +199,7 @@
 				<button class="action" onclick={onopenmembrane} disabled={$latestState?.membraneOpen}>
 					{$latestState?.membraneOpen ? 'Membran eingesetzt' : 'Membran einsetzen'}
 				</button>
+				{@render originControls()}
 				<label>
 					Anzahl gelöste Teilchen: {$config.levelSoluteCount}
 					<input type="range" min={0} max={MAX_LEVEL_SOLUTE_COUNT} step={5} value={$config.levelSoluteCount} onchange={(e) => set('levelSoluteCount', num(e), true)} />
@@ -190,6 +217,7 @@
 					Federkraft der Membran: {($config.membraneStiffness * 1000).toFixed(1)}
 					<input type="range" min={0.0005} max={0.006} step={0.0005} value={$config.membraneStiffness} oninput={(e) => set('membraneStiffness', num(e))} disabled={$config.membraneFixed} />
 				</label>
+				{@render originControls()}
 				<label class="checkbox-label">
 					<input type="checkbox" checked={$config.membraneFixed} onchange={(e) => set('membraneFixed', (e.target as HTMLInputElement).checked, true)} />
 					Membran fixiert
@@ -218,11 +246,13 @@
 					<tr><td>Gegendruck der Säule (ρ·g·Δh)</td><td>{$latestState.counterPressure.toFixed(2)}</td></tr>
 					<tr><td>Wasser durch Membran → / ← pro s</td><td>{$latestState.rateLeftToRight.toFixed(1)} / {$latestState.rateRightToLeft.toFixed(1)}</td></tr>
 					<tr><td>Netto in die Lösung geflossen</td><td>{$latestState.netTransfer} Teilchen</td></tr>
+					{@render originStats()}
 				{:else}
 					<tr><td>Wasserteilchen links</td><td>{$latestState.waterLeft}</td></tr>
 					<tr><td>Wasserteilchen rechts</td><td>{$latestState.waterRight}</td></tr>
 					<tr><td>Volumen der Lösung</td><td>{$latestState.rightVolumePct.toFixed(0)} %</td></tr>
 					<tr><td>Druck links / rechts</td><td>{$latestState.pressureLeft.toFixed(2)} / {$latestState.pressureRight.toFixed(2)}</td></tr>
+					{@render originStats()}
 				{/if}
 			</tbody>
 		</table>
@@ -286,6 +316,27 @@
 		flex-direction: row;
 		align-items: center;
 		gap: 6px;
+	}
+
+	.color-row {
+		display: flex;
+		gap: 16px;
+	}
+
+	.color-label {
+		flex-direction: row;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.color-label input[type='color'] {
+		width: 32px;
+		height: 22px;
+		padding: 0;
+		border: 1px solid #666;
+		border-radius: 3px;
+		background: none;
+		cursor: pointer;
 	}
 
 	input[type='range'] {
