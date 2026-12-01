@@ -6,15 +6,6 @@ export interface Apple {
 	id: number;
 }
 
-export interface SimulationConfig {
-	algorithm: Algorithm;
-	hertz: number;
-	appleCount: number;
-	speedMan: number;
-	speedBoy: number;
-	speedApple: number;
-}
-
 export interface PlayerState {
 	name: string;
 	x: number;
@@ -39,20 +30,6 @@ export interface SimulationState {
 	apples: Apple[];
 	man: PlayerState;
 	boy: PlayerState;
-}
-
-export interface StatsSnapshot {
-	time: number;
-	manFlying: number;
-	manTotal: number;
-	boyFlying: number;
-	boyTotal: number;
-}
-
-export interface DistRecord {
-	time: number;
-	player: string;
-	distance: number;
 }
 
 export interface ThrowEvent {

@@ -2,16 +2,6 @@
 .DS_Store
 Thumbs.db
 
-# Python
-__pycache__/
-*.pyc
-venv/
-.venv/
-SteadyState/lib/
-SteadyState/bin/
-SteadyState/include/
-SteadyState/pyvenv.cfg
-
 # IDE
 .idea/
 .vscode/

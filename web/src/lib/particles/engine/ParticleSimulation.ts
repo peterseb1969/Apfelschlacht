@@ -1,5 +1,4 @@
 import { Particle } from './Particle';
-import { StatsRecorder } from './StatsRecorder';
 import {
 	SCREEN_WIDTH, SCREEN_HEIGHT,
 	DEFAULT_COUNT_X, DEFAULT_COUNT_Y, DEFAULT_COUNT_Z,
@@ -28,7 +27,6 @@ export class ParticleSimulation {
 	running = false;
 
 	simTime = 0;
-	stats = new StatsRecorder();
 
 	private atomX: Particle[] = [];
 	private atomY: Particle[] = [];
@@ -72,7 +70,6 @@ export class ParticleSimulation {
 		this.wasGravityOn = false;
 		this.currentTemperature = 1.0;
 		this.drainedCount = 0;
-		this.stats.clear();
 
 		const massX = this.radiusX / 10;
 		const massY = this.radiusY / 10;
@@ -207,7 +204,9 @@ export class ParticleSimulation {
 						handled.add(a.id);
 						handled.add(b.id);
 					} else {
-						this.elasticCollision(a, b);
+						// Already-separating pairs are skipped so particle i can
+						// still collide with another overlapping neighbour this tick.
+						if (!this.elasticCollision(a, b)) continue;
 						handled.add(a.id);
 						handled.add(b.id);
 					}
@@ -267,11 +266,12 @@ export class ParticleSimulation {
 		}
 	}
 
-	private elasticCollision(a: Particle, b: Particle): void {
+	/** Resolves a collision; returns false if the pair needed no response. */
+	private elasticCollision(a: Particle, b: Particle): boolean {
 		const dx = a.x - b.x;
 		const dy = a.y - b.y;
 		const dist = Math.sqrt(dx * dx + dy * dy);
-		if (dist === 0) return;
+		if (dist === 0) return false;
 
 		const nx = dx / dist;
 		const ny = dy / dist;
@@ -280,7 +280,7 @@ export class ParticleSimulation {
 		const dvy = a.vy - b.vy;
 		const velAlongNormal = dvx * nx + dvy * ny;
 
-		if (velAlongNormal > 0) return; // separating
+		if (velAlongNormal > 0) return false; // separating
 
 		const impulse = (2 * velAlongNormal) / (a.mass + b.mass);
 		a.vx -= impulse * b.mass * nx;
@@ -297,6 +297,7 @@ export class ParticleSimulation {
 			b.x -= nx * overlap * (a.mass / totalMass);
 			b.y -= ny * overlap * (a.mass / totalMass);
 		}
+		return true;
 	}
 
 	private formComplex(xp: Particle, yp: Particle): void {

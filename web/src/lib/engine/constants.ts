@@ -29,5 +29,4 @@ export const SPRITE_FRAME_INTERVAL = 0.1;
 
 export const HUD_HEIGHT = 200;
 
-export const MAX_STATS_ENTRIES = 10_000;
 export const VALUES_FOR_AVERAGE = 10;

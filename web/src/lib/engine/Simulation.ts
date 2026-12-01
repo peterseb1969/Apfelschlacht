@@ -5,10 +5,9 @@ import {
 	SCREEN_WIDTH, SCREEN_HEIGHT,
 	VALUES_FOR_AVERAGE, MIN_HERTZ, MAX_HERTZ
 } from './constants';
-import type { Apple, SimulationConfig, SimulationState, ThrowEvent } from './types';
+import type { Apple, SimulationState, ThrowEvent } from './types';
 import { Player } from './Player';
 import { MovingObject } from './MovingObject';
-import { StatsRecorder } from './StatsRecorder';
 
 let nextAppleId = 0;
 
@@ -25,7 +24,6 @@ export class Simulation {
 	youngBoy!: Player;
 	allApples: Apple[] = [];
 	throwLog: ThrowEvent[] = [];
-	stats = new StatsRecorder();
 
 	simTime = 0;
 	timeSinceTick = 0;
@@ -46,7 +44,6 @@ export class Simulation {
 		nextAppleId = 0;
 		this.simTime = 0;
 		this.timeSinceTick = 0;
-		this.stats.clear();
 
 		this.youngBoy = new Player('boy', 100, 100, DEFAULT_SPEED_BOY, this.width, this.height);
 		this.oldMan = new Player('man', this.width / 2 + 100, 100, DEFAULT_SPEED_MAN, this.width, this.height);
@@ -108,11 +105,6 @@ export class Simulation {
 		}
 
 		if (this.timeSinceTick > 1) {
-			this.stats.recordApples(
-				this.simTime,
-				this.oldMan.flyApples, this.oldMan.myApples.length,
-				this.youngBoy.flyApples, this.youngBoy.myApples.length
-			);
 			this.timeSinceTick = 0;
 		}
 
@@ -144,7 +136,7 @@ export class Simulation {
 					p.nextApple = null;
 				}
 			} else if (p.nextApple === null) {
-				p.findNextApple(this.algorithm, dt, this.stats);
+				p.findNextApple(this.algorithm, dt);
 			}
 		}
 
@@ -163,7 +155,7 @@ export class Simulation {
 				}
 			}
 			if (this.algorithm === Algorithm.SpontaneousCombustion) {
-				p.findNextApple(this.algorithm, dt, this.stats);
+				p.findNextApple(this.algorithm, dt);
 			}
 		}
 	}

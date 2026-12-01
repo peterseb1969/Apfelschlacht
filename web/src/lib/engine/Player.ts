@@ -1,7 +1,6 @@
 import { Algorithm, MIN_SPEED, MAX_SPEED, VALUES_FOR_AVERAGE, DEFAULT_SPEED_APPLE, SPRITE_FRAME_COUNT } from './constants';
 import { MovingObject } from './MovingObject';
 import type { Apple } from './types';
-import type { StatsRecorder } from './StatsRecorder';
 
 export class Player {
 	name: string;
@@ -44,7 +43,7 @@ export class Player {
 		this.speed = Math.max(MIN_SPEED, Math.min(MAX_SPEED, this.speed + delta));
 	}
 
-	findNextApple(algorithm: Algorithm, dt: number, stats?: StatsRecorder): void {
+	findNextApple(algorithm: Algorithm, dt: number): void {
 		let nearestApple: Apple | null = null;
 		let dist = Infinity;
 
@@ -72,9 +71,6 @@ export class Player {
 				this.avgDist.push(dist);
 				if (this.avgDist.length > VALUES_FOR_AVERAGE) {
 					this.avgDist.shift();
-					if (stats) {
-						stats.recordDistance(this.name, dist);
-					}
 				}
 				this.steps = Math.max(1, Math.floor(dist / this.speed));
 				this.deltaX = (nearestApple.x - this.x) / this.steps;

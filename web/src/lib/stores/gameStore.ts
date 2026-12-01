@@ -1,5 +1,5 @@
 import { writable } from 'svelte/store';
-import type { SimulationState, StatsSnapshot, ThrowEvent } from '$lib/engine/types';
+import type { SimulationState, ThrowEvent } from '$lib/engine/types';
 import {
 	Algorithm, DEFAULT_HERTZ, DEFAULT_APPLE_COUNT,
 	DEFAULT_SPEED_MAN, DEFAULT_SPEED_BOY, DEFAULT_SPEED_APPLE
