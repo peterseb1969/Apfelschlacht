@@ -232,17 +232,17 @@
 					alert('Ungültiges Format: Array erwartet.');
 					return;
 				}
-				const existingIds = new Set($reactions.map(r => r.id));
+				const existingIds = $reactions.map(r => r.id);
 				let added = 0;
 				let updated = 0;
 				for (const r of data) {
 					if (!r.id || !r.name || !r.species) continue;
-					if (existingIds.has(r.id)) {
+					if (existingIds.includes(r.id)) {
 						updateReaction(r.id, r);
 						updated++;
 					} else {
 						addReaction(r);
-						existingIds.add(r.id);
+						existingIds.push(r.id);
 						added++;
 					}
 				}
@@ -299,9 +299,9 @@
 		<div class="controls">
 			<div class="select-row">
 				<select value={$selectedReactionId} onchange={selectReaction}>
-					{#each categories as cat}
+					{#each categories as cat (cat.label)}
 						<optgroup label={cat.label}>
-							{#each cat.reactions as r}
+							{#each cat.reactions as r (r.id)}
 								<option value={r.id}>{r.name}</option>
 							{/each}
 						</optgroup>
@@ -317,7 +317,7 @@
 				<div class="equation">{$activeReaction.equation}</div>
 				{#if $activeReaction.steps}
 					<ol class="step-list">
-						{#each $activeReaction.steps as step, i}
+						{#each $activeReaction.steps as step, i (i)}
 							<li class="step-eq">{step.equation ?? `Schritt ${i + 1}`}</li>
 						{/each}
 					</ol>
@@ -339,7 +339,7 @@
 		<summary>Spezies</summary>
 		<div class="controls">
 			{#if $activeReaction}
-				{#each $activeReaction.species as species}
+				{#each $activeReaction.species as species, i (i)}
 					<div class="species-row">
 						<span class="swatch" class:pinned={species.pinned || species.solid} class:liquid={species.liquid} style="background: {species.color}"></span>
 						<span class="species-symbol">{species.symbol}</span>
@@ -376,7 +376,7 @@
 				<select class="drain-select" value={$config.drainSpecies ?? ''} onchange={setDrainSpecies}>
 					<option value="">Aus</option>
 					{#if $activeReaction}
-						{#each $activeReaction.species as species}
+						{#each $activeReaction.species as species, i (i)}
 							<option value={species.symbol}>{species.symbol}</option>
 						{/each}
 					{/if}
@@ -394,7 +394,7 @@
 
 			{#if $activeReaction?.steps}
 				<div class="step-rates">
-					{#each $activeReaction.steps as step, i}
+					{#each $activeReaction.steps as step, i (i)}
 						<div class="step-rate-group">
 							<span class="step-label">{step.equation ?? `Schritt ${i + 1}`}</span>
 							<label>
@@ -636,6 +636,7 @@
 		border: 1px solid #666;
 		border-radius: 4px;
 		-moz-appearance: textfield;
+		appearance: textfield;
 	}
 
 	.count-input::-webkit-inner-spin-button,

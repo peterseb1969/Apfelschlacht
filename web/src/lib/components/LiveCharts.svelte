@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { get } from 'svelte/store';
-	import { Chart, registerables } from 'chart.js';
+	import { Chart, registerables, type ChartDataset } from 'chart.js';
 	import { chartData, maWindow, config } from '$lib/stores/gameStore';
 	import type { ChartPoint } from '$lib/stores/gameStore';
 	import { Algorithm } from '$lib/engine/constants';
@@ -38,7 +38,7 @@
 					strokeStyle: ds.borderColor as string,
 					fillStyle: ds.borderColor as string,
 					lineWidth: ds.borderWidth as number,
-					lineDash: (ds as any).borderDash || [],
+					lineDash: ((ds as ChartDataset<'line'>).borderDash as number[] | undefined) ?? [],
 					pointStyle: 'line' as const,
 					hidden: !chart.isDatasetVisible(i),
 					datasetIndex: i

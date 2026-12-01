@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { get } from 'svelte/store';
-	import { Chart, registerables } from 'chart.js';
+	import { Chart, registerables, type ChartDataset } from 'chart.js';
 	import { chartData, maWindow, latestState, config } from '../stores/particleStore';
 
 	Chart.register(...registerables);
@@ -31,7 +31,7 @@
 					strokeStyle: ds.borderColor as string,
 					fillStyle: ds.borderColor as string,
 					lineWidth: ds.borderWidth as number,
-					lineDash: (ds as any).borderDash || [],
+					lineDash: ((ds as ChartDataset<'line'>).borderDash as number[] | undefined) ?? [],
 					pointStyle: 'line' as const,
 					hidden: !chart.isDatasetVisible(i),
 					datasetIndex: i

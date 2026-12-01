@@ -170,14 +170,14 @@
 			// Map renamed symbols by species position.
 			const oldSymbols = r.species.map(s => s.symbol);
 			const newSymbols = cleanSpecies.map(s => s.symbol);
-			const rename = new Map<string, string>();
+			const rename: Record<string, string> = {};
 			for (let i = 0; i < Math.min(oldSymbols.length, newSymbols.length); i++) {
 				if (oldSymbols[i] !== newSymbols[i]) {
-					rename.set(oldSymbols[i], newSymbols[i]);
+					rename[oldSymbols[i]] = newSymbols[i];
 				}
 			}
-			finalReactants = r.reactants.map(s => rename.get(s) ?? s);
-			finalProducts = r.products.map(s => rename.get(s) ?? s);
+			finalReactants = r.reactants.map(s => rename[s] ?? s);
+			finalProducts = r.products.map(s => rename[s] ?? s);
 		} else {
 			// New reaction: build from roles
 			finalReactants = cleanSpecies.filter(s => s.role === 'reactant').map(s => s.symbol);
@@ -335,26 +335,26 @@
 							<div class="step-selects">
 								<select bind:value={step.reactant1} class="step-select">
 									<option value="">Edukt 1</option>
-									{#each availableSymbols as sym}
+									{#each availableSymbols as sym, i (i)}
 										<option value={sym}>{sym}</option>
 									{/each}
 								</select>
 								<select bind:value={step.reactant2} class="step-select">
 									<option value="">(Edukt 2)</option>
-									{#each availableSymbols as sym}
+									{#each availableSymbols as sym, i (i)}
 										<option value={sym}>{sym}</option>
 									{/each}
 								</select>
 								<span class="step-arrow">{step.reversible ? '\u21CC' : '\u2192'}</span>
 								<select bind:value={step.product1} class="step-select">
 									<option value="">Produkt 1</option>
-									{#each availableSymbols as sym}
+									{#each availableSymbols as sym, i (i)}
 										<option value={sym}>{sym}</option>
 									{/each}
 								</select>
 								<select bind:value={step.product2} class="step-select">
 									<option value="">(Produkt 2)</option>
-									{#each availableSymbols as sym}
+									{#each availableSymbols as sym, i (i)}
 										<option value={sym}>{sym}</option>
 									{/each}
 								</select>
@@ -517,6 +517,7 @@
 		font-size: 0.8rem;
 		text-align: right;
 		-moz-appearance: textfield;
+		appearance: textfield;
 	}
 
 	.sp-number::-webkit-inner-spin-button,
@@ -657,6 +658,7 @@
 		font-size: 0.8rem;
 		text-align: right;
 		-moz-appearance: textfield;
+		appearance: textfield;
 	}
 
 	.step-rate input[type="number"]::-webkit-inner-spin-button,

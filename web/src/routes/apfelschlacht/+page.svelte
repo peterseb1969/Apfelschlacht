@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { get } from 'svelte/store';
 	import GameCanvas from '$lib/components/GameCanvas.svelte';
 	import ControlPanel from '$lib/components/ControlPanel.svelte';
 	import LiveCharts from '$lib/components/LiveCharts.svelte';
@@ -11,8 +12,7 @@
 	function handleAlgorithmChange() {
 		const sim = gameCanvas?.getSimulation();
 		if (sim) {
-			let cfg: any;
-			config.subscribe(v => cfg = v)();
+			const cfg = get(config);
 			sim.setAlgorithm(cfg.algorithm);
 			throwLog.set(sim.throwLog);
 		}
@@ -21,8 +21,7 @@
 	function handleAppleCountChange() {
 		const sim = gameCanvas?.getSimulation();
 		if (sim) {
-			let cfg: any;
-			config.subscribe(v => cfg = v)();
+			const cfg = get(config);
 			sim.applesBoy = cfg.applesBoy;
 			sim.applesMan = cfg.applesMan;
 			sim.setup();

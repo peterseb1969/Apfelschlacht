@@ -26,12 +26,7 @@ export default ts.config(
 		}
 	},
 	{
-		// Opinionated rules whose fixes need UI changes; kept visible as warnings.
 		rules: {
-			'svelte/require-each-key': 'warn',
-			'svelte/prefer-svelte-reactivity': 'warn',
-			'svelte/no-navigation-without-resolve': 'warn',
-			'@typescript-eslint/no-explicit-any': 'warn',
 			'@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }]
 		}
 	},

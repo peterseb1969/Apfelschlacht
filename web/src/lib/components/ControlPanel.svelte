@@ -97,7 +97,7 @@
 			<label>
 				Modus
 				<select value={$config.algorithm} onchange={setAlgorithm}>
-					{#each Object.values(Algorithm) as algo}
+					{#each Object.values(Algorithm) as algo (algo)}
 						<option value={algo}>{ALGO_LABELS[algo]}</option>
 					{/each}
 				</select>

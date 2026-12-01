@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { get } from 'svelte/store';
 	import ParticleCanvas from '$lib/particles/components/ParticleCanvas.svelte';
 	import ParticleControlPanel from '$lib/particles/components/ParticleControlPanel.svelte';
 	import ParticleLiveCharts from '$lib/particles/components/ParticleLiveCharts.svelte';
@@ -11,8 +12,7 @@
 	function handleReset() {
 		const sim = particleCanvas?.getSimulation();
 		if (sim) {
-			let cfg: any;
-			config.subscribe(v => cfg = v)();
+			const cfg = get(config);
 			sim.countX = cfg.countX;
 			sim.countY = cfg.countY;
 			sim.countZ = cfg.countZ;

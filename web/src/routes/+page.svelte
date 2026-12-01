@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { base } from '$app/paths';
+	import { resolve } from '$app/paths';
 </script>
 
 <svelte:head>
@@ -9,19 +9,19 @@
 <div class="landing">
 	<h1>Simulationen</h1>
 	<div class="cards">
-		<a class="card" href="{base}/apfelschlacht">
+		<a class="card" href={resolve('/apfelschlacht')}>
 			<div class="card-icon">🍎</div>
 			<h2>Apfelschlacht</h2>
 			<p>Zwei Nachbarn werfen Äpfel über den Zaun — wer hat zuerst einen sauberen Garten? Verschiedene Strategien im Vergleich.</p>
 			<p class="en">Two neighbors throw apples over the fence — who clears their garden first? Comparing different strategies.</p>
 		</a>
-		<a class="card" href="{base}/steady-state">
+		<a class="card" href={resolve('/steady-state')}>
 			<div class="card-icon">⚛</div>
 			<h2>Steady State</h2>
 			<p>Partikel-Simulation: Assoziation, Dissoziation und Gleichgewicht mit optionaler Schwerkraft.</p>
 			<p class="en">Particle simulation: association, dissociation, and equilibrium with optional gravity.</p>
 		</a>
-		<a class="card" href="{base}/chemistry">
+		<a class="card" href={resolve('/chemistry')}>
 			<div class="card-icon">🧪</div>
 			<h2>Chemie</h2>
 			<p>Echte chemische Reaktionen simulieren — Gleichgewicht, Le Chatelier und Druckeffekte.</p>

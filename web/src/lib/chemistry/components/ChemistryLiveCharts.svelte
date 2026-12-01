@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { get } from 'svelte/store';
-	import { Chart, registerables } from 'chart.js';
+	import { Chart, registerables, type ChartDataset } from 'chart.js';
 	import { chartData, maWindow, activeReaction } from '../stores/chemistryStore';
 	import type { ReactionDefinition } from '../engine/types';
 
@@ -19,7 +19,7 @@
 	let modalTitle = $state('');
 
 	// Persist hidden datasets across modal open/close cycles (keyed by label)
-	let hiddenDatasets = new Set<string>();
+	let hiddenDatasets: string[] = [];
 
 	function legendLabels(fontSize: number, lineWidth: number) {
 		return {
@@ -34,7 +34,7 @@
 					strokeStyle: ds.borderColor as string,
 					fillStyle: ds.borderColor as string,
 					lineWidth: ds.borderWidth as number,
-					lineDash: (ds as any).borderDash || [],
+					lineDash: ((ds as ChartDataset<'line'>).borderDash as number[] | undefined) ?? [],
 					pointStyle: 'line' as const,
 					hidden: !chart.isDatasetVisible(i),
 					datasetIndex: i
@@ -106,7 +106,7 @@
 
 	function makeCountDatasets(reaction: ReactionDefinition | null) {
 		if (!reaction) return [];
-		const datasets: any[] = [];
+		const datasets: ChartDataset<'line'>[] = [];
 		// Raw datasets
 		for (const s of reaction.species) {
 			datasets.push({
@@ -167,7 +167,7 @@
 			// Restore saved visibility
 			for (let i = 0; i < modalChart.data.datasets.length; i++) {
 				const label = modalChart.data.datasets[i].label ?? '';
-				if (hiddenDatasets.has(label)) {
+				if (hiddenDatasets.includes(label)) {
 					modalChart.setDatasetVisibility(i, false);
 				}
 			}
@@ -178,10 +178,10 @@
 	function closeModal() {
 		// Save visibility state before destroying
 		if (modalChart) {
-			hiddenDatasets = new Set<string>();
+			hiddenDatasets = [];
 			for (let i = 0; i < modalChart.data.datasets.length; i++) {
 				if (!modalChart.isDatasetVisible(i)) {
-					hiddenDatasets.add(modalChart.data.datasets[i].label ?? '');
+					hiddenDatasets.push(modalChart.data.datasets[i].label ?? '');
 				}
 			}
 		}
@@ -223,7 +223,7 @@
 
 		countChart.data.datasets = makeCountDatasets(reaction);
 		countChart.update('none');
-		hiddenDatasets = new Set<string>();
+		hiddenDatasets = [];
 	}
 
 	function updateAllCharts() {

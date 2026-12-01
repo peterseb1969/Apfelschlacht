@@ -10,7 +10,7 @@
 
 	<table>
 		<tbody>
-			{#each $activeReaction.species as species}
+			{#each $activeReaction.species as species, i (i)}
 				<tr>
 					<td>
 						<span class="swatch" style="background: {species.color}"></span>

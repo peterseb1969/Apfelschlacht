@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { page } from '$app/stores';
-	import { base } from '$app/paths';
+	import { base, resolve } from '$app/paths';
 
 	let { children } = $props();
 </script>
 
 {#if $page.url.pathname !== `${base}/` && $page.url.pathname !== base}
-	<a class="back-link" href="{base}/">← Zurück zur Übersicht</a>
+	<a class="back-link" href={resolve('/')}>← Zurück zur Übersicht</a>
 {/if}
 
 {@render children()}
