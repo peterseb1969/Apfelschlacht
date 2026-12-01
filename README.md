@@ -253,6 +253,20 @@ Nine cards showing a pure substance and the mixture types of the chemistry unit,
 
 ---
 
+### Farbe und Licht (Colour and Light)
+
+The colour part of the unit, built around one idea: colours come from **adding** light or **taking light away**.
+
+- **Spectrum:** white light enters a prism and is split into red … violet, with infrared and UV beyond the ends and an arrow for the rising energy towards violet.
+- **Additive (light):** three spotlights (red, green, blue) on a white wall in a dark room. Where the spots overlap the light adds up (R+G = yellow, G+B = cyan, R+B = magenta, all = white). Each lamp can be switched and dimmed (full red + half green = orange). Clicking a spot of the wall shows its mixture and spectrum; a screen pixel (three sub-pixels) shows how screens and projectors use this.
+- **Subtractive (dyes, filters, objects):** a lamp (white, red, green or blue) shines through optional cyan, magenta and yellow filters onto an object (white paper, leaf, tomato, banana, blue T-shirt, coal), and the reflected light reaches the eye. Spectrum bars show the light of the lamp, after the filters and at the eye; absorbed parts are crossed out. With white paper the filters act like printing inks (C+Y = green, C+M+Y = black). Beams can be drawn as the spectrum they contain.
+- **Complementary colours:** red ↔ cyan, green ↔ magenta, blue ↔ yellow, each shown in both systems.
+- **Quiz ("predict first"):** 12 questions like the practice test (leaf in white and in red light, light and ink mixtures, energy of the spectrum, complementary colours). The page sets up the scene and hides the result until the question is answered; answers are computed from the same model.
+
+**Model notes:** light is drawn as a continuous spectrum, but all calculations use three bands (red 595–700 nm, green 490–595 nm, blue 400–490 nm), like the three kinds of cones in the eye. Real dyes absorb less sharply separated ranges.
+
+---
+
 ### Aggregatzustände (States of Matter)
 
 A heating curve in the particle model. Particles attract each other (Morse potential), a heater plate adds or removes energy at constant power, and a weighted lid keeps the pressure constant. Particles are coloured by state, measured from their neighbourhood: gas = not part of a large connected cluster; solid = hexagonally ordered, bound to such a crystal, or keeping its neighbours (does not flow); liquid = condensed and flowing.
@@ -325,6 +339,7 @@ web/src/
     teilchenbewegung/+page.svelte # Brownian motion, diffusion, osmosis
     stoffe/+page.svelte          # Pure substances and mixtures
     zustaende/+page.svelte       # States of matter: heating curve
+    farben/+page.svelte          # Colour and light
   lib/
     engine/                      # Apfelschlacht simulation engine
     render/                      # Apfelschlacht canvas renderer
@@ -348,6 +363,7 @@ web/src/
       components/                # UI (control panel with explanations, chart)
     stoffe/                      # Particle scenes and cards for pure substances and mixtures
     phases/                      # States of matter: attractive-particle engine, renderer, charts
+    light/                       # Colour and light: three-band colour model, quiz, canvases
 ```
 
 ## Credits

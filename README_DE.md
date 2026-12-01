@@ -253,6 +253,20 @@ Neun Karten zu einem Reinstoff und den Gemischtypen aus dem Chemie-Kapitel, jewe
 
 ---
 
+### Farbe und Licht
+
+Der Farbteil der Einheit, aufgebaut auf einer Idee: Farben entstehen durch **Addieren** von Licht oder durch **Wegnehmen** von Licht.
+
+- **Spektrum:** weisses Licht faellt auf ein Prisma und wird in Rot … Violett zerlegt, mit Infrarot und UV jenseits der Enden und einem Pfeil fuer die Energie, die Richtung Violett zunimmt.
+- **Additiv (Licht):** drei Lampen (Rot, Gruen, Blau) beleuchten eine weisse Wand in einem dunklen Raum. Wo sich die Lichtflecken ueberlagern, addiert sich das Licht (R+G = Gelb, G+B = Cyan, R+B = Magenta, alle = Weiss). Jede Lampe laesst sich schalten und dimmen (volles Rot + halbes Gruen = Orange). Ein Klick auf die Wand zeigt Mischung und Spektrum dieser Stelle; ein Bildschirmpixel (drei Leuchtpunkte) zeigt, wie Bildschirme und Beamer arbeiten.
+- **Subtraktiv (Farbstoffe, Filter, Gegenstaende):** eine Lampe (weiss, rot, gruen oder blau) leuchtet durch wahlweise Cyan-, Magenta- und Gelbfilter auf einen Gegenstand (weisses Papier, Blatt, Tomate, Banane, blaues T-Shirt, Kohle); das reflektierte Licht gelangt ins Auge. Spektrumbalken zeigen das Licht der Lampe, nach den Filtern und im Auge; absorbierte Anteile sind durchgestrichen. Mit weissem Papier wirken die Filter wie Druckfarben (C+Y = Gruen, C+M+Y = Schwarz). Die Strahlen koennen als enthaltenes Spektrum gezeichnet werden.
+- **Komplementaerfarben:** Rot ↔ Cyan, Gruen ↔ Magenta, Blau ↔ Gelb, jeweils in beiden Systemen gezeigt.
+- **Quiz («erst vorhersagen»):** 12 Fragen wie im Probetest (Blatt in weissem und rotem Licht, Licht- und Farbstoffmischungen, Energie im Spektrum, Komplementaerfarben). Die Seite stellt die Situation ein und verdeckt das Ergebnis, bis die Frage beantwortet ist; die Antworten werden mit demselben Modell berechnet.
+
+**Modellhinweise:** Das Licht wird als durchgehendes Spektrum gezeichnet, gerechnet wird mit drei Bereichen (Rot 595–700 nm, Gruen 490–595 nm, Blau 400–490 nm), wie die drei Zapfenarten im Auge. Echte Farbstoffe absorbieren weniger scharf getrennte Bereiche.
+
+---
+
 ### Aggregatzustaende
 
 Ein Temperatur-Energie-Diagramm im Teilchenmodell. Die Teilchen ziehen sich an (Morse-Potential), eine Heizplatte fuehrt mit konstanter Leistung Energie zu oder ab, ein Deckel mit Gewichten haelt den Druck konstant. Die Teilchen sind nach Zustand gefaerbt, bestimmt aus ihrer Umgebung: gasfoermig = nicht Teil eines grossen zusammenhaengenden Clusters; fest = hexagonal geordnet, an einen solchen Kristall gebunden oder behaelt seine Nachbarn (fliesst nicht); fluessig = kondensiert und fliessend.
@@ -325,6 +339,7 @@ web/src/
     teilchenbewegung/+page.svelte # Brownsche Bewegung, Diffusion, Osmose
     stoffe/+page.svelte          # Reinstoffe und Gemische
     zustaende/+page.svelte       # Aggregatzustaende: Temperatur-Energie-Diagramm
+    farben/+page.svelte          # Farbe und Licht
   lib/
     engine/                      # Apfelschlacht Simulations-Engine
     render/                      # Apfelschlacht Canvas-Renderer
@@ -348,6 +363,7 @@ web/src/
       components/                # UI (Bedienfeld mit Erklaerungen, Diagramm)
     stoffe/                      # Teilchenbilder und Karten zu Reinstoffen und Gemischen
     phases/                      # Aggregatzustaende: Engine mit anziehenden Teilchen, Renderer, Diagramme
+    light/                       # Farbe und Licht: Drei-Bereiche-Farbmodell, Quiz, Canvas
 ```
 
 ## Credits

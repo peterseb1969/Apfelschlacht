@@ -45,6 +45,12 @@
 			<p>Schmelzen, Sieden, Sublimieren: das Temperatur-Energie-Diagramm im Teilchenmodell.</p>
 			<p class="en">Melting, boiling, sublimation: the heating curve in the particle model.</p>
 		</a>
+		<a class="card" href={resolve('/farben')}>
+			<div class="card-icon">🌈</div>
+			<h2>Farbe und Licht</h2>
+			<p>Spektrum, additive und subtraktive Farbmischung, Absorption und Reflexion, mit Quiz.</p>
+			<p class="en">Spectrum, additive and subtractive colour mixing, absorption and reflection, with a quiz.</p>
+		</a>
 	</div>
 	<footer class="credits">
 		Player sprites by <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney.nl</a> (CC0)
