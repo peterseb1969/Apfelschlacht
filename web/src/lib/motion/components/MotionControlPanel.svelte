@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { MIN_HERTZ, MAX_HERTZ, MIN_TEMPERATURE_K, MAX_TEMPERATURE_K, MAX_BROWN_BIG_COUNT } from '../engine/constants';
+	import {
+		MIN_HERTZ, MAX_HERTZ, MIN_TEMPERATURE_K, MAX_TEMPERATURE_K, MAX_BROWN_BIG_COUNT, TRAIL_LENGTH_OPTIONS,
+		MAX_LEVEL_SOLUTE_COUNT
+	} from '../engine/constants';
 	import { running, config, latestState, type MotionConfig } from '../stores/motionStore';
 	import type { MotionMode } from '../engine/types';
 
@@ -76,8 +79,8 @@
 			<p class="tip">Vergleiche bei 100 K und bei 500 K: wärmer = schneller.</p>
 		{:else if $config.mode === 'osmosisLevel'}
 			<p>
-				Zwei Behälter, getrennt durch eine halbdurchlässige Membran. Zu Beginn stehen reines Wasser und Lösung
-				gleich hoch. Wasser strömt in die Lösung: ihr Spiegel steigt, der Spiegel des reinen Wassers sinkt.
+				Zwei Behälter, unten durch eine halbdurchlässige Membran verbunden. Zu Beginn stehen reines Wasser und
+				Lösung gleich hoch. Wasser strömt in die Lösung: ihr Spiegel steigt, der Spiegel des reinen Wassers sinkt.
 			</p>
 			<p>
 				Die höhere Flüssigkeitssäule drückt mit ihrem Gewicht zurück (<b>hydrostatischer Druck</b>). Sobald dieser
@@ -88,8 +91,12 @@
 				das Einströmen nicht auf, bis der Behälter voll ist.
 			</p>
 			<p class="model">
-				Modell: Die Oberfläche wirkt wie ein Deckel, der die Flüssigkeit zusammenhält. Sein Gewicht wächst mit der
-				Füllhöhe, so wie der Druck einer höheren Wassersäule.
+				Die Spiegel zittern, weil hier nur wenige hundert Teilchen im Spiel sind; in echtem Wasser sind es so viele,
+				dass sich das Zittern ausmittelt. Achte deshalb auf den Mittelwert von Δh.
+			</p>
+			<p class="model">
+				Modell: Die Oberfläche wirkt wie ein Deckel, der die Flüssigkeit zusammenhält. Die höhere Seite drückt
+				stärker, so wie eine höhere Wassersäule.
 			</p>
 		{:else}
 			<p>
@@ -132,6 +139,14 @@
 					<input type="checkbox" checked={$config.showSmall} onchange={(e) => set('showSmall', (e.target as HTMLInputElement).checked)} />
 					Kleine Teilchen zeigen
 				</label>
+				<label>
+					Spurlänge
+					<select value={$config.trailLength} onchange={(e) => set('trailLength', Number((e.target as HTMLSelectElement).value))}>
+						{#each TRAIL_LENGTH_OPTIONS as n (n)}
+							<option value={n}>{n === 0 ? 'unbegrenzt' : `${n.toLocaleString('de-CH')} Punkte`}</option>
+						{/each}
+					</select>
+				</label>
 				<label class="checkbox-label">
 					<input type="checkbox" checked={$config.showTrail} onchange={(e) => set('showTrail', (e.target as HTMLInputElement).checked)} />
 					Spur zeigen
@@ -155,7 +170,7 @@
 				</label>
 				<label>
 					Anzahl gelöste Teilchen: {$config.levelSoluteCount}
-					<input type="range" min={0} max={80} step={5} value={$config.levelSoluteCount} onchange={(e) => set('levelSoluteCount', num(e), true)} />
+					<input type="range" min={0} max={MAX_LEVEL_SOLUTE_COUNT} step={5} value={$config.levelSoluteCount} onchange={(e) => set('levelSoluteCount', num(e), true)} />
 				</label>
 				<label class="checkbox-label">
 					<input type="checkbox" checked={$config.hydrostatic} onchange={(e) => set('hydrostatic', (e.target as HTMLInputElement).checked)} />
@@ -197,7 +212,7 @@
 				{:else if $latestState.mode === 'osmosisLevel'}
 					<tr><td>Füllhöhe reines Wasser</td><td>{$latestState.levelLeft.toFixed(0)} px</td></tr>
 					<tr><td>Füllhöhe Lösung</td><td>{$latestState.levelRight.toFixed(0)} px</td></tr>
-					<tr><td>Höhenunterschied Δh</td><td>{($latestState.levelRight - $latestState.levelLeft).toFixed(0)} px</td></tr>
+					<tr><td>Höhenunterschied Δh (Mittel ~10 s)</td><td>{$latestState.levelDiffAvg.toFixed(0)} px</td></tr>
 					<tr><td>Wasserteilchen links / rechts</td><td>{$latestState.waterLeft} / {$latestState.waterRight}</td></tr>
 				{:else}
 					<tr><td>Wasserteilchen links</td><td>{$latestState.waterLeft}</td></tr>

@@ -16,6 +16,8 @@ export interface MotionParticle {
 export interface MotionSettings {
 	brownSmallCount: number;
 	brownBigCount: number;
+	/** Maximum trail points per large particle; 0 = unlimited (thinned out). */
+	trailLength: number;
 	diffCountA: number;
 	diffCountB: number;
 	waterCount: number;
@@ -51,6 +53,10 @@ export interface MotionState {
 	levelRight: number;
 	/** Liquid height at the start (both sides start equal). */
 	levelStart: number;
+	/** Level difference (solution − pure water), averaged over about 10 s. */
+	levelDiffAvg: number;
+	/** y coordinate of the top of the membrane (osmosisLevel); solid wall above. */
+	membraneTop: number;
 	diffAOnLeftPct: number;
 	diffBOnRightPct: number;
 	waterLeft: number;

@@ -2,14 +2,14 @@ import {
 	SCREEN_WIDTH, SCREEN_HEIGHT, DEFAULT_HERTZ, DEFAULT_TEMPERATURE_K, KE_PER_KELVIN,
 	THERMOSTAT_COUPLING, GRID_CELL,
 	BROWN_SMALL_RADIUS, BROWN_SMALL_MASS, BROWN_BIG_RADIUS, BROWN_BIG_MASS,
-	DEFAULT_BROWN_SMALL_COUNT, TRAIL_MAX_POINTS,
+	DEFAULT_BROWN_SMALL_COUNT, DEFAULT_TRAIL_LENGTH, TRAIL_UNLIMITED_CAP,
 	DIFF_RADIUS, DIFF_MASS, DEFAULT_DIFF_COUNT,
 	WATER_RADIUS, WATER_MASS, SOLUTE_RADIUS, SOLUTE_MASS, DEFAULT_WATER_COUNT, DEFAULT_SOLUTE_COUNT,
 	MEMBRANE_MASS, MEMBRANE_DAMPING, DEFAULT_MEMBRANE_STIFFNESS, MEMBRANE_MARGIN, PRESSURE_SMOOTHING,
 	DEFAULT_BROWN_BIG_COUNT, MAX_BROWN_BIG_COUNT,
 	LEVEL_BOX_LEFT, LEVEL_BOX_RIGHT, LEVEL_WATER_RADIUS, LEVEL_SOLUTE_RADIUS, LEVEL_SOLUTE_MASS,
 	DEFAULT_LEVEL_WATER_COUNT, DEFAULT_LEVEL_SOLUTE_COUNT, LEVEL_DENSITY, LEVEL_HYDROSTATIC,
-	LID_MASS, LID_DAMPING, LID_MIN_HEIGHT
+	LID_MASS, LID_DAMPING, LID_MIN_HEIGHT, LEVEL_MEMBRANE_FRACTION, LEVEL_SETTLE_TICKS, LEVEL_SETTLE_ROUNDS, LEVEL_DIFF_SMOOTHING
 } from './constants';
 import type { MotionMode, MotionParticle, MotionSettings, MotionSpecies, MotionState } from './types';
 
@@ -34,6 +34,7 @@ export class MotionSimulation {
 	settings: MotionSettings = {
 		brownSmallCount: DEFAULT_BROWN_SMALL_COUNT,
 		brownBigCount: DEFAULT_BROWN_BIG_COUNT,
+		trailLength: DEFAULT_TRAIL_LENGTH,
 		diffCountA: DEFAULT_DIFF_COUNT,
 		diffCountB: DEFAULT_DIFF_COUNT,
 		waterCount: DEFAULT_WATER_COUNT,
@@ -59,6 +60,9 @@ export class MotionSimulation {
 	private bigCount = 0;
 	trails: { x: number; y: number }[][] = [];
 	private brownStarts: { x: number; y: number }[] = [];
+	/** Ticks between stored trail points (grows when an unlimited trail is thinned out). */
+	private trailStride = 1;
+	private tickCount = 0;
 
 	/** Inner walls of the container(s). */
 	boxLeft = 0;
@@ -67,6 +71,10 @@ export class MotionSimulation {
 	/** Osmosis with liquid levels: lid (piston) position y and velocity per side. */
 	lids = { left: { y: 0, v: 0 }, right: { y: 0, v: 0 } };
 	private levelStart = 0;
+	/** While settling before the start, the membrane is closed to water. */
+	private membraneClosed = false;
+	private levelDiffAvg = 0;
+	private levelDiffSamples = 0;
 
 	/** Smoothed wall pressure per side (impulse per tick per unit wall length). */
 	private pressure = { left: 0, right: 0 };
@@ -92,6 +100,8 @@ export class MotionSimulation {
 		this.nextId = 0;
 		this.simTime = 0;
 		this.bigCount = 0;
+		this.trailStride = 1;
+		this.tickCount = 0;
 		this.trails = [];
 		this.brownStarts = [];
 		this.boxLeft = 0;
@@ -160,7 +170,12 @@ export class MotionSimulation {
 	tick(dt: number): void {
 		if (!this.running) return;
 		this.simTime += dt;
+		this.step();
+	}
 
+	/** Advance the physics by one tick. */
+	private step(): void {
+		this.tickCount++;
 		if (this.thermostatOn) this.applyThermostat();
 
 		const divider = this.dividerX;
@@ -187,16 +202,32 @@ export class MotionSimulation {
 		} else if (this.mode === 'osmosisLevel') {
 			this.updateLevelMembrane(sideBefore);
 			this.updateLids();
+			// running average at first, then an exponential moving average
+			const { left, right } = this.levels;
+			this.levelDiffSamples++;
+			const a = Math.max(LEVEL_DIFF_SMOOTHING, 1 / this.levelDiffSamples);
+			this.levelDiffAvg += a * (right - left - this.levelDiffAvg);
 		}
 
 		// 5. Trails of the large particles
-		if (this.mode === 'brown') {
+		if (this.mode === 'brown' && this.tickCount % this.trailStride === 0) {
 			for (let i = 0; i < this.bigCount; i++) {
 				const big = this.particles[i];
-				const trail = this.trails[i];
-				trail.push({ x: big.x, y: big.y });
-				if (trail.length > TRAIL_MAX_POINTS) trail.shift();
+				this.trails[i].push({ x: big.x, y: big.y });
 			}
+			this.limitTrails();
+		}
+	}
+
+	/** Apply the trail length setting: drop the oldest points, or thin out an unlimited trail. */
+	limitTrails(): void {
+		const max = this.settings.trailLength;
+		if (max > 0) {
+			this.trailStride = 1;
+			for (const t of this.trails) if (t.length > max) t.splice(0, t.length - max);
+		} else if (this.trails.some((t) => t.length > TRAIL_UNLIMITED_CAP)) {
+			for (let i = 0; i < this.trails.length; i++) this.trails[i] = this.trails[i].filter((_, k) => k % 2 === 0);
+			this.trailStride *= 2;
 		}
 	}
 
@@ -233,6 +264,8 @@ export class MotionSimulation {
 			levelLeft: this.mode === 'osmosisLevel' ? levels.left : 0,
 			levelRight: this.mode === 'osmosisLevel' ? levels.right : 0,
 			levelStart: this.levelStart,
+			membraneTop: this.membraneTop,
+			levelDiffAvg: this.levelDiffAvg,
 			diffAOnLeftPct: aTotal ? (100 * aLeft) / aTotal : 0,
 			diffBOnRightPct: bTotal ? (100 * bRight) / bTotal : 0,
 			waterLeft,
@@ -426,18 +459,32 @@ export class MotionSimulation {
 
 	// ---------------------------------------------------------------- osmosis with liquid levels
 
-	/** Lid pressure that holds the liquid at LEVEL_DENSITY (ideal 2D gas: P = n·kT), plus ρ·g·h. */
-	private lidPressure(height: number): number {
-		const kT = Math.max(1, this.targetTemperatureK) * KE_PER_KELVIN;
-		const hydro = this.settings.hydrostatic ? LEVEL_HYDROSTATIC * height : 0;
-		return LEVEL_DENSITY * kT + hydro;
+	/** y coordinate of the top of the membrane; above it the divider is a solid wall. */
+	get membraneTop(): number {
+		return this.height * (1 - LEVEL_MEMBRANE_FRACTION);
 	}
 
 	/**
-	 * Height at which the given particles in a container of width `w` balance the lid.
-	 * Uses Henderson's equation of state for hard discs, P = n·kT·(1 + η²/8)/(1 − η)²,
-	 * because at this density the particles' own area raises the pressure by ~30 %
-	 * compared with an ideal gas.
+	 * Lid pressure. The base part holds the liquid at LEVEL_DENSITY (ideal 2D gas: P = n·kT)
+	 * at any temperature. The hydrostatic part is ±k·(h − mean height): it adds exactly
+	 * k·Δh between the two sides without compressing the liquid as a whole.
+	 */
+	private lidPressure(side: 'left' | 'right'): number {
+		const kT = Math.max(1, this.targetTemperatureK) * KE_PER_KELVIN;
+		let p = LEVEL_DENSITY * kT;
+		if (this.settings.hydrostatic) {
+			const { left, right } = this.levels;
+			const h = side === 'left' ? left : right;
+			p += LEVEL_HYDROSTATIC * (h - (left + right) / 2);
+		}
+		return p;
+	}
+
+	/**
+	 * Height at which the given particles in a container of width `w` balance the base lid
+	 * pressure. Uses Henderson's equation of state for hard discs, P = n·kT·(1 + η²/8)/(1 − η)²,
+	 * because the particles' own area raises the pressure noticeably compared with an ideal gas.
+	 * Only used to split the water so both sides start level; the start is then settled for real.
 	 */
 	private equilibriumHeight(water: number, solute: number, w: number): number {
 		const kT = Math.max(1, this.targetTemperatureK) * KE_PER_KELVIN;
@@ -445,10 +492,8 @@ export class MotionSimulation {
 		const area = Math.PI * (water * LEVEL_WATER_RADIUS ** 2 + solute * LEVEL_SOLUTE_RADIUS ** 2);
 		const excess = (h: number) => {
 			const eta = Math.min(0.9, area / (w * h));
-			const fluid = ((n / (w * h)) * kT * (1 + (eta * eta) / 8)) / (1 - eta) ** 2;
-			return fluid - this.lidPressure(h);
+			return ((n / (w * h)) * kT * (1 + (eta * eta) / 8)) / (1 - eta) ** 2 - LEVEL_DENSITY * kT;
 		};
-		// Fluid pressure falls and lid pressure rises with height: bisect for the crossing.
 		let lo = LID_MIN_HEIGHT;
 		let hi = this.height;
 		for (let i = 0; i < 60; i++) {
@@ -486,29 +531,88 @@ export class MotionSimulation {
 		const hLeft = Math.min(H - 10, this.equilibriumHeight(waterLeft, 0, wLeft));
 		const hRight = Math.min(H - 10, this.equilibriumHeight(waterRight, solute, wRight));
 		this.lids = { left: { y: H - hLeft, v: 0 }, right: { y: H - hRight, v: 0 } };
-		this.levelStart = (hLeft + hRight) / 2;
 
 		this.fill('solute', solute, mid, this.boxRight, LEVEL_SOLUTE_RADIUS, LEVEL_SOLUTE_MASS, H - hRight, H);
 		this.fill('water', waterLeft, this.boxLeft, mid, LEVEL_WATER_RADIUS, WATER_MASS, H - hLeft, H);
 		this.fill('water', waterRight, mid, this.boxRight, LEVEL_WATER_RADIUS, WATER_MASS, H - hRight, H);
+
+		// Let the liquid settle with the membrane closed, so the experiment starts from the
+		// real resting heights instead of the formula's estimate. After each round, move water
+		// from the higher to the lower side so that both sides start level.
+		this.membraneClosed = true;
+		let average = { left: 0, right: 0 };
+		for (let round = 0; round < LEVEL_SETTLE_ROUNDS; round++) {
+			average = this.settleLevels(LEVEL_SETTLE_TICKS);
+			if (round < LEVEL_SETTLE_ROUNDS - 1) this.levelWater(average);
+		}
+		this.membraneClosed = false;
+		this.tickCount = 0;
+		this.levelDiffAvg = 0;
+		this.levelDiffSamples = 0;
+		this.levelStart = (average.left + average.right) / 2;
+	}
+
+	/** Run `ticks` physics steps and return the liquid heights averaged over the second half. */
+	private settleLevels(ticks: number): { left: number; right: number } {
+		let left = 0, right = 0, n = 0;
+		for (let i = 0; i < ticks; i++) {
+			this.step();
+			if (i >= ticks / 2) {
+				const l = this.levels;
+				left += l.left;
+				right += l.right;
+				n++;
+			}
+		}
+		return { left: left / n, right: right / n };
+	}
+
+	/** Move water particles from the higher to the lower side to even out the levels. */
+	private levelWater(levels: { left: number; right: number }): void {
+		const mid = this.width / 2;
+		const H = this.height;
+		const fromLeft = levels.left > levels.right;
+		const width = fromLeft ? mid - this.boxLeft : this.boxRight - mid;
+		const source = this.particles.filter((p) => p.species === 'water' && (p.x < mid) === fromLeft);
+		const sourceHeight = fromLeft ? levels.left : levels.right;
+		// half the difference in height, converted to particles via the source side's density
+		const perPx = source.length / sourceHeight;
+		const count = Math.min(source.length, Math.round((Math.abs(levels.left - levels.right) / 2) * perPx));
+		const target = fromLeft ? this.lids.right : this.lids.left;
+		const x0 = fromLeft ? mid : this.boxLeft;
+		const x1 = fromLeft ? this.boxRight : mid;
+		for (let i = 0; i < count; i++) {
+			const p = source[Math.floor(Math.random() * source.length)];
+			if (p.x >= mid !== fromLeft) continue; // already moved
+			const margin = p.r + 1;
+			for (let attempt = 0; attempt < 100; attempt++) {
+				p.x = x0 + margin + Math.random() * (x1 - x0 - 2 * margin);
+				p.y = target.y + margin + Math.random() * (H - target.y - 2 * margin);
+				if (!this.particles.some((q) => q !== p && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < (q.r + p.r) ** 2)) break;
+			}
+		}
+		void width;
 	}
 
 	/**
-	 * Membrane between the containers: dissolved particles always bounce off it.
-	 * Water passes, but only where the other container holds liquid (below its lid).
+	 * Membrane between the containers, covering the bottom part of the divider.
+	 * Dissolved particles always bounce off it. Water passes through the membrane, but not
+	 * through the solid wall above it, and only into liquid (below the other side's surface).
 	 */
 	private updateLevelMembrane(sideBefore: boolean[]): void {
 		const X = this.width / 2;
+		const top = this.membraneTop;
 		this.particles.forEach((p, i) => {
 			const wasLeft = sideBefore[i];
-			if (p.species === 'solute') {
+			const nowLeft = p.x < X;
+			if (nowLeft === wasLeft && Math.abs(p.x - X) >= p.r) return;
+			if (p.species === 'solute' || this.membraneClosed) {
 				this.keepOnSide(p, wasLeft, X);
 				return;
 			}
-			const nowLeft = p.x < X;
-			if (nowLeft === wasLeft) return;
+			// Water: the whole particle must be at membrane height to pass.
 			const targetLid = nowLeft ? this.lids.left : this.lids.right;
-			if (p.y - p.r < targetLid.y) this.keepOnSide(p, wasLeft, X);
+			if (p.y - p.r < top || p.y - p.r < targetLid.y) this.keepOnSide(p, wasLeft, X);
 		});
 	}
 
@@ -517,10 +621,13 @@ export class MotionSimulation {
 		const H = this.height;
 		const mid = this.width / 2;
 		const widths = { left: mid - this.boxLeft, right: this.boxRight - mid };
+		const forces = {
+			left: this.lidPressure('left') * widths.left,
+			right: this.lidPressure('right') * widths.right
+		};
 		for (const side of ['left', 'right'] as const) {
 			const lid = this.lids[side];
-			const force = this.lidPressure(H - lid.y) * widths[side];
-			lid.v = (lid.v + force / LID_MASS) * LID_DAMPING; // +y is downward
+			lid.v = (lid.v + forces[side] / LID_MASS) * LID_DAMPING; // +y is downward
 			lid.y += lid.v;
 			const lowest = H - LID_MIN_HEIGHT;
 			if (lid.y > lowest) { lid.y = lowest; lid.v = Math.min(0, lid.v); }

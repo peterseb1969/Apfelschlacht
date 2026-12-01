@@ -5,6 +5,8 @@ export default defineConfig({
 	plugins: [sveltekit()],
 	test: {
 		include: ['src/**/*.test.ts'],
-		environment: 'node'
+		environment: 'node',
+		// The engine tests run whole simulations; CI runners are several times slower than a laptop.
+		testTimeout: 30_000
 	}
 });

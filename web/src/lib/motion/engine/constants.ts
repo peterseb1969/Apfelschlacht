@@ -31,7 +31,11 @@ export const BROWN_BIG_MASS = 6;
 export const DEFAULT_BROWN_SMALL_COUNT = 1500;
 export const DEFAULT_BROWN_BIG_COUNT = 1;
 export const MAX_BROWN_BIG_COUNT = 5;
-export const TRAIL_MAX_POINTS = 4000;
+/** Trail length options (points per large particle); 0 = unlimited. */
+export const TRAIL_LENGTH_OPTIONS = [1000, 5000, 20000, 0];
+export const DEFAULT_TRAIL_LENGTH = 5000;
+/** An unlimited trail is thinned out (every other point dropped) whenever it reaches this size. */
+export const TRAIL_UNLIMITED_CAP = 20000;
 
 // Diffusion
 export const DIFF_RADIUS = 5;
@@ -63,13 +67,22 @@ export const LEVEL_BOX_RIGHT = 950;
 export const LEVEL_WATER_RADIUS = 4;
 export const LEVEL_SOLUTE_RADIUS = 9;
 export const LEVEL_SOLUTE_MASS = 3;
-export const DEFAULT_LEVEL_WATER_COUNT = 700;
-export const DEFAULT_LEVEL_SOLUTE_COUNT = 30;
+export const DEFAULT_LEVEL_WATER_COUNT = 760;
+export const DEFAULT_LEVEL_SOLUTE_COUNT = 60;
+export const MAX_LEVEL_SOLUTE_COUNT = 80;
+/** Smoothing for the displayed level difference: about 10 s at 60 Hz. */
+export const LEVEL_DIFF_SMOOTHING = 1 / 600;
 /** Target liquid density (particles per px²) held by the lids. */
 export const LEVEL_DENSITY = 0.0025;
-/** Extra lid pressure per px of liquid height (the ρ·g term). */
+/** Extra lid pressure per px of height above the mean level of both sides (the ρ·g term). */
 export const LEVEL_HYDROSTATIC = 5e-6;
 export const LID_MASS = 50;
 export const LID_DAMPING = 0.98;
+/** The membrane covers the bottom part of the divider; above it is a solid wall. */
+export const LEVEL_MEMBRANE_FRACTION = 0.5;
+/** Ticks the liquid settles (membrane closed) before the experiment starts, per round. */
+export const LEVEL_SETTLE_TICKS = 1200;
+/** Rounds of settling and moving water between the sides until both start level. */
+export const LEVEL_SETTLE_ROUNDS = 3;
 /** Lowest possible liquid height in px. */
 export const LID_MIN_HEIGHT = 20;

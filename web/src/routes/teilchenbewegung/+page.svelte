@@ -14,6 +14,7 @@
 		sim.settings = {
 			brownSmallCount: cfg.brownSmallCount,
 			brownBigCount: cfg.brownBigCount,
+			trailLength: cfg.trailLength,
 			diffCountA: cfg.diffCountA,
 			diffCountB: cfg.diffCountB,
 			waterCount: cfg.waterCount,

@@ -47,6 +47,10 @@
 			simulation.settings.membraneStiffness = $config.membraneStiffness;
 			simulation.settings.membraneFixed = $config.membraneFixed;
 			simulation.settings.hydrostatic = $config.hydrostatic;
+			if (simulation.settings.trailLength !== $config.trailLength) {
+				simulation.settings.trailLength = $config.trailLength;
+				simulation.limitTrails();
+			}
 			renderOptions = { showSmall: $config.showSmall, showTrail: $config.showTrail };
 		});
 

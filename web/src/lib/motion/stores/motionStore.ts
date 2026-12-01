@@ -3,7 +3,7 @@ import type { MotionChartPoint, MotionMode, MotionState } from '../engine/types'
 import {
 	DEFAULT_HERTZ, DEFAULT_TEMPERATURE_K, DEFAULT_BROWN_SMALL_COUNT, DEFAULT_DIFF_COUNT,
 	DEFAULT_WATER_COUNT, DEFAULT_SOLUTE_COUNT, DEFAULT_MEMBRANE_STIFFNESS,
-	DEFAULT_BROWN_BIG_COUNT, DEFAULT_LEVEL_WATER_COUNT, DEFAULT_LEVEL_SOLUTE_COUNT
+	DEFAULT_BROWN_BIG_COUNT, DEFAULT_LEVEL_WATER_COUNT, DEFAULT_LEVEL_SOLUTE_COUNT, DEFAULT_TRAIL_LENGTH
 } from '../engine/constants';
 
 export interface MotionConfig {
@@ -13,6 +13,7 @@ export interface MotionConfig {
 	// Brownian motion
 	brownSmallCount: number;
 	brownBigCount: number;
+	trailLength: number;
 	showSmall: boolean;
 	showTrail: boolean;
 	// Diffusion
@@ -37,6 +38,7 @@ export const config = writable<MotionConfig>({
 	temperatureK: DEFAULT_TEMPERATURE_K,
 	brownSmallCount: DEFAULT_BROWN_SMALL_COUNT,
 	brownBigCount: DEFAULT_BROWN_BIG_COUNT,
+	trailLength: DEFAULT_TRAIL_LENGTH,
 	showSmall: true,
 	showTrail: true,
 	diffCountA: DEFAULT_DIFF_COUNT,
